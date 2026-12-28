@@ -1,5 +1,6 @@
 package com.github.lunatrius.schematica.client.gui;
 
+import com.github.lunatrius.schematica.Schematica;
 import com.github.lunatrius.schematica.client.KeyBindings;
 import com.github.lunatrius.schematica.station.StationContent;
 import org.lwjgl.glfw.GLFW;
@@ -10,6 +11,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +22,7 @@ import net.neoforged.fml.ModList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * An open book. At the left a picture and what the chapter is about, at the right what to do, step by step. The texts are
@@ -27,9 +31,12 @@ import java.util.List;
 public final class GuideScreen extends Screen {
     static final int INK = 0xFF3B2A1A;
     static final int ACCENT = 0xFF2F62B5;
-    private static final int PAPER = 0xFFF4E8CC;
-    private static final int SHADE = 0xFFE3D3AE;
-    private static final int COVER = 0xFF1E3C73;
+    /** Keys, buttons and slots. */
+    private static final int MARKED = 0x1F3F7A;
+    private static final int LEATHER = 0xFF6B3F20;
+    private static final ResourceLocation BOOK = ResourceLocation.fromNamespaceAndPath(Schematica.MODID, "textures/gui/guide/book.png");
+    /** How far the cover sticks out around the pages. */
+    private static final int COVER = 7;
 
     private static final int WIDTH = 316;
     private static final int HEIGHT = 212;
@@ -46,9 +53,28 @@ public final class GuideScreen extends Screen {
         }
 
         Component text(final String part) {
-            return Component.translatable(key(part), Arrays.stream(this.keys)
-                    .map(key -> key.getTranslatedKeyMessage().copy().withStyle(ChatFormatting.DARK_BLUE, ChatFormatting.BOLD)).toArray());
+            return mark(I18n.get(key(part), Arrays.stream(this.keys).map(key -> "«" + key.getTranslatedKeyMessage().getString() + "»").toArray()));
         }
+    }
+
+    /**
+     * Makes what is between « and » stand out: a key, or what is written on a button or a slot. For those the text has the
+     * name of their translation, so that both are always the same.
+     */
+    private static Component mark(final String text) {
+        final MutableComponent result = Component.empty();
+        int at = 0;
+        for (int start = text.indexOf('«'); start >= 0; start = text.indexOf('«', at)) {
+            final int end = text.indexOf('»', start);
+            if (end < 0) {
+                break;
+            }
+            final String marked = text.substring(start + 1, end);
+            result.append(text.substring(at, start));
+            result.append(Component.literal((I18n.exists(marked) ? I18n.get(marked) : marked).toUpperCase(Locale.ROOT)).withStyle(style -> style.withBold(true).withColor(MARKED)));
+            at = end + 1;
+        }
+        return result.append(text.substring(at));
     }
 
     private static final List<Chapter> CHAPTERS = chapters();
@@ -96,8 +122,8 @@ public final class GuideScreen extends Screen {
         this.top = (this.height - HEIGHT) / 2;
         final int y = this.top + HEIGHT - 26;
         if (page > 0) {
-            addRenderableWidget(new UiButton(this.left + 12, y, 60, 16, Component.translatable("schematica.guide.back"), () -> turnTo(page - 1)));
-            addRenderableWidget(new UiButton(this.left + 86, y, 60, 16, Component.translatable("schematica.guide.index"), () -> turnTo(0)));
+            addRenderableWidget(new UiButton(this.left + 12, y, 60, 16, Component.translatable("schematica.guide.back"), () -> turnTo(page - 1)).fill(LEATHER));
+            addRenderableWidget(new UiButton(this.left + 86, y, 60, 16, Component.translatable("schematica.guide.index"), () -> turnTo(0)).fill(LEATHER));
         }
         if (page < CHAPTERS.size()) {
             addRenderableWidget(new UiButton(this.left + WIDTH - 82, y, 70, 16,
@@ -117,12 +143,9 @@ public final class GuideScreen extends Screen {
     @Override
     public void renderBackground(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
-        Ui.box(graphics, this.left - 3, this.top - 3, WIDTH + 6, HEIGHT + 6, COVER, 0xFF14233F);
-        graphics.fill(this.left, this.top, this.left + WIDTH, this.top + HEIGHT, PAPER);
-        final int middle = this.left + WIDTH / 2;
-        for (int i = 0; i < 4; i++) {
-            graphics.fill(middle - 4 + i, this.top, middle + 4 - i, this.top + HEIGHT, i == 3 ? 0xFFB9A67C : i == 2 ? 0xFFD3C096 : SHADE);
-        }
+        final int width = WIDTH + 2 * COVER;
+        final int height = HEIGHT + 2 * COVER;
+        graphics.blit(BOOK, this.left - COVER, this.top - COVER, 0, 0, width, height, width, height);
     }
 
     @Override
@@ -135,7 +158,7 @@ public final class GuideScreen extends Screen {
         final Chapter chapter = CHAPTERS.get(page - 1);
         final ItemStack hovered = layOut(graphics, chapter, mouseX, mouseY).hovered();
         final String number = page + " / " + CHAPTERS.size();
-        graphics.drawString(this.font, number, this.left + WIDTH / 2 + 12, this.top + HEIGHT - 21, 0xFF8A744C, false);
+        graphics.drawString(this.font, number, this.left + WIDTH / 2 + 12, this.top + HEIGHT - 21, 0xFF7A6238, false);
         if (!hovered.isEmpty()) {
             graphics.renderTooltip(this.font, hovered, mouseX, mouseY);
         }
@@ -179,7 +202,7 @@ public final class GuideScreen extends Screen {
             final int x = this.left + 12 + i / ROWS * (WIDTH / 2);
             final int y = this.top + 26 + i % ROWS * ROW;
             if (i == hovered) {
-                graphics.fill(x - 2, y - 3, x + TEXT_WIDTH + 2, y + ROW - 3, SHADE);
+                graphics.fill(x - 2, y - 3, x + TEXT_WIDTH + 2, y + ROW - 3, 0x30805020);
             }
             final String number = String.valueOf(i + 1);
             graphics.drawString(this.font, number, x + 12 - this.font.width(number), y, ACCENT, false);
