@@ -62,6 +62,8 @@ public abstract class ModScreen extends Screen {
     private static final int STATUS_HEIGHT = 15;
     static final int GAP = 4;
 
+    /** Null for a window that has nothing to do with schematics, and so has no tabs. */
+    @Nullable
     final Tab tab;
     @Nullable
     Placement placement = ClientSchematic.get();
@@ -82,7 +84,11 @@ public abstract class ModScreen extends Screen {
     private boolean updating;
 
     ModScreen(final Tab tab) {
-        super(tab.title());
+        this(tab, tab.title());
+    }
+
+    ModScreen(@Nullable final Tab tab, final Component title) {
+        super(tab == null ? title : tab.title());
         this.tab = tab;
     }
 
@@ -90,11 +96,11 @@ public abstract class ModScreen extends Screen {
     protected final void init() {
         this.frame = new WindowFrame(this.width, this.height);
         this.x = this.frame.x + 8;
-        this.y = this.frame.y + TAB_HEIGHT + STATUS_HEIGHT + 6;
+        this.y = barTop() + STATUS_HEIGHT + 6;
         this.w = this.frame.width - 16;
         this.h = this.frame.y + this.frame.height - 7 - this.y;
 
-        final Tab[] tabs = Tab.values();
+        final Tab[] tabs = this.tab == null ? new Tab[0] : Tab.values();
         for (int i = 0; i < tabs.length; i++) {
             final int from = this.frame.x + 1 + (this.frame.width - 2) * i / tabs.length;
             final int to = this.frame.x + 1 + (this.frame.width - 2) * (i + 1) / tabs.length;
@@ -102,7 +108,7 @@ public abstract class ModScreen extends Screen {
         }
         addRenderableWidget(new UiButton(this.x + this.w - 9, barTop() + 1, 13, 13, Component.translatable("schematica.gui.close"),
                 () -> this.minecraft.setScreen(null)).glyph(Ui.CROSS, Ui.DIM));
-        if (this.tab.needsSchematic && this.placement == null) {
+        if (this.tab != null && this.tab.needsSchematic && this.placement == null) {
             addRenderableWidget(new UiButton(this.x + this.w / 2 - 70, this.y + this.h / 2, 140, 20, Component.translatable("schematica.gui.loadfirst"),
                     () -> this.minecraft.setScreen(Tab.LOAD.open())).fill(Ui.GO));
         } else {
@@ -111,7 +117,7 @@ public abstract class ModScreen extends Screen {
     }
 
     private int barTop() {
-        return this.frame.y + TAB_HEIGHT;
+        return this.frame.y + (this.tab == null ? 1 : TAB_HEIGHT);
     }
 
     /** Also called again while the window changes its size, so it must keep what the player entered. */
@@ -131,7 +137,9 @@ public abstract class ModScreen extends Screen {
     @Override
     public final void render(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
-        if (this.placement == null) {
+        if (this.tab == null) {
+            graphics.drawString(this.font, "NeoMatica", this.x, barTop() + 4, Ui.DIM);
+        } else if (this.placement == null) {
             graphics.drawString(this.font, Component.translatable("schematica.gui.noschematic"), this.x, barTop() + 4, Ui.DIM);
             if (this.tab.needsSchematic) {
                 graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.needsschematic"), this.x + this.w / 2, this.y + this.h / 2 - 16, Ui.DIM);
@@ -228,7 +236,7 @@ public abstract class ModScreen extends Screen {
     @Override
     public boolean keyPressed(final int keyCode, final int scanCode, final int modifiers) {
         if (!(getFocused() instanceof EditBox box && box.isFocused())) {
-            for (final Tab other : Tab.values()) {
+            for (final Tab other : this.tab == null ? new Tab[0] : Tab.values()) {
                 if (!other.key.isUnbound() && other.key.matches(keyCode, scanCode)) {
                     if (other != this.tab) {
                         this.minecraft.setScreen(other.open());

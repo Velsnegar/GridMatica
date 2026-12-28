@@ -42,6 +42,9 @@ final class ClientEvents {
         NeoForge.EVENT_BUS.addListener(ToolHandler::onMovementInput);
         NeoForge.EVENT_BUS.addListener(ToolHandler::onRenderGui);
         NeoForge.EVENT_BUS.addListener(FrameRenderer::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(WandClient::onInteract);
+        NeoForge.EVENT_BUS.addListener(WandClient::onRenderStage);
+        NeoForge.EVENT_BUS.addListener(WandClient::onRenderGui);
         NeoForge.EVENT_BUS.addListener(CreativePaste::onServerTick);
         NeoForge.EVENT_BUS.addListener(CreativePaste::onServerStopping);
         Supplies.register();
@@ -74,6 +77,7 @@ final class ClientEvents {
         ClientSchematic.onTick();
         StationClient.onTick();
         FrameRenderer.onTick();
+        WandClient.onTick();
     }
 
     private static void openOnPress(final KeyMapping key, final Supplier<Screen> screen) {
@@ -106,6 +110,7 @@ final class ClientEvents {
         Supplies.clear();
         StationClient.clear();
         FrameRenderer.clear();
+        WandClient.clear();
     }
 
     private static void onChunkLoad(final ChunkEvent.Load event) {

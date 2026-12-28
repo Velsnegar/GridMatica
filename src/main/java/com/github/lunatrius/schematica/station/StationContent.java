@@ -1,6 +1,8 @@
 package com.github.lunatrius.schematica.station;
 
 import com.github.lunatrius.schematica.Schematica;
+import com.github.lunatrius.schematica.wand.WandItem;
+import com.github.lunatrius.schematica.wand.WandSwap;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -25,6 +27,7 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -51,6 +54,7 @@ public final class StationContent {
     public static final DeferredItem<BlockItem> STATION_ITEM = ITEMS.registerSimpleBlockItem(STATION);
     public static final DeferredItem<BlockItem> CABLE_ITEM = ITEMS.registerSimpleBlockItem(CABLE);
     public static final DeferredItem<WrenchItem> WRENCH = ITEMS.registerItem("wrench", WrenchItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<WandItem> WAND = ITEMS.registerItem("emerald_wand", WandItem::new, new Item.Properties().durability(WandItem.DURABILITY));
     public static final List<DeferredItem<UpgradeItem>> UPGRADES;
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main",
@@ -73,6 +77,12 @@ public final class StationContent {
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> HEAT = COMPONENTS.registerComponentType("heat",
             builder -> builder.persistent(Codec.intRange(0, Integer.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** The name of the block, because an item with a block of a mod that is gone could not be loaded. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> WAND_BLOCK = COMPONENTS.registerComponentType("wand_block",
+            builder -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> WAND_SIZE = COMPONENTS.registerComponentType("wand_size",
+            builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
     /** After a restart only the station itself is loaded. It asks for the rest again when it goes on. */
     static final TicketController CHUNKS = new TicketController(ResourceLocation.fromNamespaceAndPath(Schematica.MODID, "stations"), (level, helper) ->
             helper.getBlockTickets().forEach((pos, tickets) -> {
@@ -94,6 +104,7 @@ public final class StationContent {
         output.accept(STATION_ITEM);
         output.accept(CABLE_ITEM);
         output.accept(WRENCH);
+        output.accept(WAND);
         UPGRADES.forEach(output::accept);
     }
 
@@ -105,6 +116,7 @@ public final class StationContent {
         modBus.addListener(EventPriority.LOWEST, CableNetwork::onCapabilities);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, WrenchUse::onUse);
         NeoForge.EVENT_BUS.addListener(StationBlockEntity::onEntityJoin);
+        NeoForge.EVENT_BUS.addListener((final ServerStoppedEvent event) -> WandSwap.clear());
         // The first one takes much longer than all others, which is better now than while somebody plays.
         NeoForge.EVENT_BUS.addListener((final ServerStartedEvent event) -> FakePlayerFactory.getMinecraft(event.getServer().overworld()));
     }

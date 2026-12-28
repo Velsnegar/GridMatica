@@ -8,48 +8,61 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.ToIntFunction;
 
 /** Chooses the block that takes the place of another. */
 class BlockPickerScreen extends ModScreen {
     private static final int CELL = 20;
 
-    /** @param similarity to the block it takes the place of */
-    private record Choice(Block block, ItemStack icon, String id, String name, int similarity) {}
+    /** @param rank the highest comes first */
+    private record Choice(Block block, ItemStack icon, String id, String name, int rank) {}
 
-    private final SwapScreen parent;
-    private final Source source;
+    @Nullable
+    private final Screen parent;
+    private final Component heading;
     private final Consumer<Block> onChoose;
     private final List<Choice> choices = new ArrayList<>();
     private EditBox search;
     private Grid grid;
 
     BlockPickerScreen(final SwapScreen parent, final Source source, final Consumer<Block> onChoose) {
-        super(Tab.SWAP);
+        // Stairs for stairs, ores for ores: what shares words with the name of the original comes first.
+        this(Tab.SWAP, parent, Component.translatable("schematica.gui.swapfor", SwapScreen.name(source)), block -> source.accepts(block) && block != source.block(),
+                block -> similarity(words(source.id()), words(BlockSwaps.id(block))), onChoose);
+    }
+
+    /**
+     * @param tab null for a window without tabs
+     * @param parent what comes after this, or null for the game
+     */
+    BlockPickerScreen(@Nullable final Tab tab, @Nullable final Screen parent, final Component heading, final Predicate<Block> accepts,
+            final ToIntFunction<Block> rank, final Consumer<Block> onChoose) {
+        super(tab, heading);
         this.parent = parent;
-        this.source = source;
+        this.heading = heading;
         this.onChoose = onChoose;
-        final List<String> wanted = words(source.id());
         BuiltInRegistries.BLOCK.forEach(block -> {
             final ItemStack icon = new ItemStack(block.asItem());
             // Signs on walls and the like share the item of the block they belong to.
-            if (!icon.isEmpty() && Block.byItem(block.asItem()) == block && source.accepts(block) && block != source.block()) {
-                final String id = BlockSwaps.id(block);
-                this.choices.add(new Choice(block, icon, id, block.getName().getString(), similarity(wanted, words(id))));
+            if (!icon.isEmpty() && Block.byItem(block.asItem()) == block && accepts.test(block)) {
+                this.choices.add(new Choice(block, icon, BlockSwaps.id(block), block.getName().getString(), rank.applyAsInt(block)));
             }
         });
-        // Stairs for stairs, ores for ores: what shares words with the name of the original comes first.
-        this.choices.sort(Comparator.comparingInt(choice -> -choice.similarity));
+        this.choices.sort(Comparator.comparingInt(choice -> -choice.rank));
     }
 
     private static List<String> words(final String id) {
@@ -78,7 +91,9 @@ class BlockPickerScreen extends ModScreen {
         this.grid.fill();
         this.grid.setScrollAmount(scroll);
         final int width = (this.w - GAP) / 2;
-        addRenderableWidget(new UiButton(this.x, bottom() - 20, width, 20, Component.translatable("schematica.gui.leaveout"), () -> choose(Blocks.AIR)));
+        if (this.tab != null) {
+            addRenderableWidget(new UiButton(this.x, bottom() - 20, width, 20, Component.translatable("schematica.gui.leaveout"), () -> choose(Blocks.AIR)));
+        }
         addRenderableWidget(new UiButton(this.x + this.w - width, bottom() - 20, width, 20, CommonComponents.GUI_BACK, this::onClose));
         setInitialFocus(this.search);
     }
@@ -95,7 +110,7 @@ class BlockPickerScreen extends ModScreen {
 
     @Override
     void renderContent(final GuiGraphics graphics, final int mouseX, final int mouseY) {
-        Ui.text(graphics, this.font, Component.translatable("schematica.gui.swapfor", SwapScreen.name(this.source)), this.x, this.y + 1, this.w, Ui.TEXT);
+        Ui.text(graphics, this.font, this.heading, this.x, this.y + 1, this.w, Ui.TEXT);
         if (this.grid.children().isEmpty()) {
             graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
         }

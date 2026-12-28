@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** What a station places for each block, what it costs, and what it gives back. */
-final class StationRules {
+public final class StationRules {
     /** These would give away things nobody paid for, such as ripe crops, honey or glowstone. */
     private static final Set<String> EMPTIED = Set.of("age", "honey_level", "charges", "level", "eye", "berries", "has_book", "has_record",
             "has_bottle_0", "has_bottle_1", "has_bottle_2", "can_summon", "crafting", "triggered");
@@ -38,7 +38,7 @@ final class StationRules {
     private StationRules() {}
 
     /** The block as somebody could have built it from its items. */
-    static BlockState withoutExtras(final BlockState original) {
+    public static BlockState withoutExtras(final BlockState original) {
         final BlockState target = original.getBlock() instanceof LayeredCauldronBlock || original.getBlock() instanceof LavaCauldronBlock
                 ? Blocks.CAULDRON.defaultBlockState() : original;
         if (target.getBlock() instanceof LiquidBlock) {
@@ -84,7 +84,7 @@ final class StationRules {
     }
 
     /** The empty bucket. */
-    static ItemStack remainder(final Item item) {
+    public static ItemStack remainder(final Item item) {
         return item == Items.POWDER_SNOW_BUCKET ? new ItemStack(Items.BUCKET) : item.getCraftingRemainingItem(new ItemStack(item));
     }
 

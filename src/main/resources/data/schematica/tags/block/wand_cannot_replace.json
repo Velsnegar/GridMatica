@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:spawner", "minecraft:trial_spawner", "minecraft:vault", "minecraft:ender_chest",
+    { "id": "create:blaze_burner", "required": false },
+    { "id": "#c:relocation_not_supported", "required": false }
+  ]
+}

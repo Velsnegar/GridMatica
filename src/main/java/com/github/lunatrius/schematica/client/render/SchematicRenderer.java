@@ -230,7 +230,7 @@ public final class SchematicRenderer {
         return HOLOGRAMS.values().stream().mapToInt(Hologram::pending).sum();
     }
 
-    static void withCamera(final RenderLevelStageEvent event, final Runnable draw) {
+    public static void withCamera(final RenderLevelStageEvent event, final Runnable draw) {
         final Matrix4fStack stack = RenderSystem.getModelViewStack();
         stack.pushMatrix();
         stack.set(event.getModelViewMatrix());

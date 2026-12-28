@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["  E", " S ", "S  "],
+  "key": { "E": { "tag": "c:gems/emerald" }, "S": { "tag": "c:rods/wooden" } },
+  "result": { "id": "schematica:emerald_wand", "count": 1 }
+}

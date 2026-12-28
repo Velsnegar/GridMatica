@@ -113,7 +113,7 @@ public final class BlockSwaps {
     }
 
     /** Keeps what both blocks have in common, such as the direction. */
-    private static BlockState convert(final BlockState state, final Block target) {
+    public static BlockState convert(final BlockState state, final Block target) {
         BlockState result = target.defaultBlockState();
         for (final Property<?> property : state.getProperties()) {
             // By name, because a direction with six choices is not the same property as one with four.

@@ -28,8 +28,13 @@ public final class KeyBindings {
     public static final KeyMapping PICK_BLOCK = new KeyMapping("schematica.key.pickBlock", KeyConflictContext.IN_GAME,
             KeyModifier.SHIFT, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, CATEGORY);
 
+    public static final KeyMapping WAND_GROW = key("wandGrow", GLFW.GLFW_KEY_PAGE_UP);
+    public static final KeyMapping WAND_SHRINK = key("wandShrink", GLFW.GLFW_KEY_PAGE_DOWN);
+    public static final KeyMapping WAND_UNDO = key("wandUndo", GLFW.GLFW_KEY_Z);
+
     private static final List<KeyMapping> ALL = List.of(LOAD, HOLOGRAMS, SAVE, CONTROL, LAYER_INC, LAYER_DEC, LAYER_TOGGLE,
-            RENDER_TOGGLE, PRINTER_TOGGLE, MATERIALS, SWAP, CHESTS, MOVE_HERE, PICK_BLOCK);
+            RENDER_TOGGLE, PRINTER_TOGGLE, MATERIALS, SWAP, CHESTS, MOVE_HERE, PICK_BLOCK,
+            WAND_GROW, WAND_SHRINK, WAND_UNDO);
 
     private KeyBindings() {}
 

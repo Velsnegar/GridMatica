@@ -1,5 +1,6 @@
 package com.github.lunatrius.schematica.config;
 
+import com.github.lunatrius.schematica.wand.WandItem;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.ArrayList;
@@ -37,6 +38,9 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue MAX_CABLES = BUILDER
             .comment("How many cables one station can use.")
             .translation(LANG + "maxCables").defineInRange("maxCables", 1024, 16, 8192);
+    public static final ModConfigSpec.IntValue WAND_DURABILITY = BUILDER
+            .comment("How many blocks an emerald wand exchanges before it breaks. 0 means that it never breaks.")
+            .translation(LANG + "wandDurability").defineInRange("wandDurability", WandItem.DURABILITY, 0, 1_000_000);
     /** Blocks per second without an upgrade and with each of the five. */
     private static final List<ModConfigSpec.IntValue> SPEEDS;
 
@@ -60,6 +64,10 @@ public final class ServerConfig {
     private static final float[] STRESS_FACTORS = { 1, 1.5F, 2, 3, 4, 6 };
     /** Without an upgrade and with each of them. */
     public static final int LEVELS = STRESS_FACTORS.length;
+
+    public static int wandDurability() {
+        return SPEC.isLoaded() ? WAND_DURABILITY.get() : WAND_DURABILITY.getDefault();
+    }
 
     /** What a hitch asks of the network of Create for each RPM. */
     public static float stress(final int level) {

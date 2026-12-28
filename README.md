@@ -13,6 +13,10 @@ Everything is in one window with a tab for each task. Drag the window by the bar
 corners to resize it, and double-click the bar to restore it. In creative mode in single player, the Print tab builds everything
 at once. The Swap tab exchanges one kind of block for another, including blocks of mods you do not have.
 
+Several holograms can be in the world at once, also of the same file. The Holograms tab lists them; the other tabs and the tool
+work on the one chosen there. Each has its own position, layers, visibility and lock, and all of them come back when you join
+the world or server again. The hologram also shows the machines of Create, liquids, and saved entities.
+
 ## Printing Station
 
 In survival mode and on servers, a Printing Station builds the hologram by itself, like a 3D printer, even when you are away.
@@ -35,6 +39,19 @@ In survival mode and on servers, a Printing Station builds the hologram by itsel
 
 The Printing Wrench selects areas and moves the schematic. Sneak and right-click with it, or with a wrench of another mod, to
 take off a station, a cable or a hitch.
+
+## Emerald Wand
+
+Exchanges blocks in the world for another block. Made from an emerald and two sticks, placed diagonally.
+
+- Sneak and left-click a block to choose it, or sneak and right-click to choose from a list with a search field.
+- Right-click a block to exchange it, and the connected blocks of the same kind, in an area of up to 9 x 9. A green outline
+  shows which. Page Up and Page Down change the area, and Z takes the last exchange back. The keys can be changed.
+- In survival mode each block costs one item, or two for a double slab, and the old block drops. To take an exchange back, you
+  need the old blocks in your inventory. In creative mode it costs nothing and nothing drops.
+- It never exchanges blocks that can hold items or liquids, unbreakable blocks, doors, beds or tall plants. Data packs can
+  protect more with the block tag `schematica:wand_cannot_replace`.
+- It lasts for 1561 blocks. The server can change that with `wandDurability`.
 
 See `NOTICE.md` for credits and licenses.
 

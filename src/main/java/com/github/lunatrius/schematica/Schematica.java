@@ -6,6 +6,7 @@ import com.github.lunatrius.schematica.create.CreateSupport;
 import com.github.lunatrius.schematica.station.StationContent;
 import com.github.lunatrius.schematica.station.StationNetwork;
 import com.github.lunatrius.schematica.supply.SupplyNetwork;
+import com.github.lunatrius.schematica.wand.WandNetwork;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -26,6 +27,7 @@ public class Schematica {
         }
         modBus.addListener(SupplyNetwork::register);
         modBus.addListener(StationNetwork::register);
+        modBus.addListener(WandNetwork::register);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         // Synced to clients by NeoForge, which replaces the old MessageCapabilities packet.
         container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
