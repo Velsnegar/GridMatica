@@ -5,6 +5,7 @@ import com.github.lunatrius.schematica.client.gui.StationScreen;
 import com.github.lunatrius.schematica.client.render.SchematicRenderer;
 import com.github.lunatrius.schematica.config.ClientConfig;
 import com.github.lunatrius.schematica.create.HitchRenderer;
+import com.github.lunatrius.schematica.schematic.SchematicTransform;
 import com.github.lunatrius.schematica.station.StationContent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,6 +28,7 @@ public class SchematicaClient {
     public SchematicaClient(final IEventBus modEventBus, final ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
+        SchematicTransform.registries = () -> Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.registryAccess();
         modEventBus.addListener(KeyBindings::register);
         modEventBus.addListener(SchematicaClient::onConfigLoading);
         modEventBus.addListener(SchematicaClient::onConfigReloading);

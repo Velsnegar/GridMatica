@@ -1,6 +1,5 @@
 package com.github.lunatrius.schematica.station;
 
-import com.github.lunatrius.schematica.schematic.PrintRules;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.core.BlockPos;
@@ -11,7 +10,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashMap;
-import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Counts, a little each tick, what a print still needs: everything that is not in the world yet, also what was skipped. */
@@ -19,7 +18,6 @@ final class MaterialCount {
     private static final long NANOS_PER_TICK = 1_000_000;
 
     private final PrintJob job;
-    private final Map<BlockState, BlockState> expected = new IdentityHashMap<>();
 
     /** Rails are in the order twice. */
     private final IntSet rails = new IntOpenHashSet();
@@ -54,13 +52,31 @@ final class MaterialCount {
     }
 
     private void count(final ServerLevel level, final int index) {
-        final BlockState original = this.job.data.getBlockState(index);
-        final BlockState state = this.expected.computeIfAbsent(original, key -> StationRules.withoutExtras(PrintRules.target(key)));
-        final BlockPos pos = this.job.data.position(index).offset(this.job.origin);
-        final BlockState current = level.isLoaded(pos) ? level.getBlockState(pos) : Blocks.AIR.defaultBlockState();
-        if (StationRules.isDone(state, current) || state.getBlock() instanceof BaseRailBlock && !this.rails.add(index)) {
-            return;
+        final BlockState state = this.job.target(this.job.data.getBlockState(index));
+        final BlockPos local = this.job.data.position(index);
+        final Map<Item, Integer> cost;
+        if (Belts.isBelt(state)) {
+            final List<BlockPos> belt = Belts.from(this.job.data, local);
+            if (belt == null || belt.stream().allMatch(part -> StationRules.isDone(expected(part), current(level, part)))) {
+                return;
+            }
+            cost = Belts.cost(belt, this::expected, part -> current(level, part));
+        } else {
+            final BlockState current = current(level, local);
+            if (StationRules.isDone(state, current) || state.getBlock() instanceof BaseRailBlock && !this.rails.add(index)) {
+                return;
+            }
+            cost = StationRules.cost(state, current, this.job.settings(level, index));
         }
-        StationRules.cost(state, current).forEach((item, count) -> this.counting.merge(item, count, Integer::sum));
+        cost.forEach((item, count) -> this.counting.merge(item, count, Integer::sum));
+    }
+
+    private BlockState expected(final BlockPos local) {
+        return this.job.target(this.job.data.getBlockState(local));
+    }
+
+    private BlockState current(final ServerLevel level, final BlockPos local) {
+        final BlockPos pos = local.offset(this.job.origin);
+        return level.isLoaded(pos) ? level.getBlockState(pos) : Blocks.AIR.defaultBlockState();
     }
 }

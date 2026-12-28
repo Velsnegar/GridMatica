@@ -53,7 +53,11 @@ final class PrintOrder {
                             }
                             switch (passes.computeIfAbsent(state, PrintOrder::pass)) {
                                 case NONE -> {}
-                                case SOLID -> order.add(index);
+                                case SOLID -> {
+                                    if (!Belts.isBelt(state) || !Belts.comesWithOther(data, data.position(index))) {
+                                        order.add(index);
+                                    }
+                                }
                                 case FALLING -> falling.add(index);
                                 case ATTACHED -> {
                                     if (!comesWithOther(data, index, state)) {

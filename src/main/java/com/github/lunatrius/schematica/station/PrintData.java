@@ -28,13 +28,16 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * What a station builds: the blocks and the text of signs, nothing else, so that no items or commands can be smuggled
- * into the world. The same compact form is used to send it to the server and to keep it in the world folder.
+ * What a station builds: the blocks, the text of signs, and what the client says is in machines. Of that, only what
+ * {@link BlockSettings} finds harmless gets into the world. The same compact form is used to send it to the server and
+ * to keep it in the world folder.
  */
 public final class PrintData {
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
+    /** The same, but without machines. A print of that time can still be going on. */
+    private static final int VERSION_ONLY_SIGNS = 2;
     private static final int MAX_PALETTE = 65536;
-    private static final int MAX_SIGNS = 65536;
+    private static final int MAX_TAGS = 262144;
     private static final long MAX_NBT_BYTES = 64L << 20;
     private static final List<String> SIGN_SIDES = List.of("front_text", "back_text");
 
@@ -44,7 +47,8 @@ public final class PrintData {
     private final BlockState[] palette;
     /** The number of the state in the palette, by index. */
     private final char[] blocks;
-    private final Int2ObjectMap<CompoundTag> signs = new Int2ObjectOpenHashMap<>();
+    /** By index: the text of signs, already checked, and the data of machines, as it came. */
+    private final Int2ObjectMap<CompoundTag> tags = new Int2ObjectOpenHashMap<>();
 
     private PrintData(final int width, final int height, final int length, final BlockState[] palette) {
         this.width = width;
@@ -62,7 +66,8 @@ public final class PrintData {
         final Map<BlockState, Integer> palette = new IdentityHashMap<>();
         final ByteArrayOutputStream entries = new ByteArrayOutputStream();
         final ByteArrayOutputStream runs = new ByteArrayOutputStream();
-        final Int2ObjectMap<CompoundTag> signs = new Int2ObjectOpenHashMap<>();
+        final Int2ObjectMap<CompoundTag> tags = new Int2ObjectOpenHashMap<>();
+        final Map<BlockState, Boolean> machines = new IdentityHashMap<>();
         final DataOutputStream entriesOut = new DataOutputStream(entries);
         final DataOutputStream runsOut = new DataOutputStream(runs);
         final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -91,8 +96,12 @@ public final class PrintData {
                         count = 0;
                     }
                     count++;
-                    if (state.getBlock() instanceof SignBlock && schematic.getBlockEntities().get(pos) instanceof CompoundTag tag) {
-                        signs.put(index, onlyText(tag));
+                    final boolean sign = state.getBlock() instanceof SignBlock;
+                    if ((sign || machines.computeIfAbsent(state, BlockSettings::mayHave)) && schematic.getBlockEntities().get(pos) instanceof CompoundTag original) {
+                        final CompoundTag tag = sign ? onlyText(original) : BlockSettings.toSend(original);
+                        if (tag != null) {
+                            tags.put(index, tag);
+                        }
                     }
                 }
             }
@@ -111,15 +120,22 @@ public final class PrintData {
             out.writeInt(palette.size());
             entries.writeTo(out);
             runs.writeTo(out);
-            out.writeInt(Math.min(signs.size(), MAX_SIGNS));
-            int left = MAX_SIGNS;
-            for (final Int2ObjectMap.Entry<CompoundTag> sign : signs.int2ObjectEntrySet()) {
-                if (left-- == 0) {
+            // What is left out would make the whole schematic too large for the other side.
+            long bytes = 0;
+            int number = 0;
+            final ByteArrayOutputStream kept = new ByteArrayOutputStream();
+            final DataOutputStream keptOut = new DataOutputStream(kept);
+            for (final Int2ObjectMap.Entry<CompoundTag> entry : tags.int2ObjectEntrySet()) {
+                bytes += entry.getValue().sizeInBytes();
+                if (number == MAX_TAGS || bytes > MAX_NBT_BYTES / 2) {
                     break;
                 }
-                out.writeInt(sign.getIntKey());
-                NbtIo.write(sign.getValue(), out);
+                number++;
+                keptOut.writeInt(entry.getIntKey());
+                NbtIo.write(entry.getValue(), keptOut);
             }
+            out.writeInt(number);
+            kept.writeTo(out);
         }
         return result.toByteArray();
     }
@@ -127,7 +143,8 @@ public final class PrintData {
     /** Trusts nothing, because it comes from a client. */
     public static PrintData decode(final byte[] bytes, final int maxVolume) throws IOException {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(bytes))))) {
-            if (in.readByte() != VERSION) {
+            final int version = in.readByte();
+            if (version != VERSION && version != VERSION_ONLY_SIGNS) {
                 throw new IOException("Unknown version");
             }
             final int width = in.readInt();
@@ -156,15 +173,21 @@ public final class PrintData {
                 java.util.Arrays.fill(data.blocks, index, index + count, (char) number);
                 index += count;
             }
-            final int signs = in.readInt();
-            if (signs < 0 || signs > MAX_SIGNS) {
-                throw new IOException("Invalid signs");
+            final int tags = in.readInt();
+            if (tags < 0 || tags > MAX_TAGS) {
+                throw new IOException("Invalid data of blocks");
             }
-            for (int i = 0; i < signs; i++) {
+            for (int i = 0; i < tags; i++) {
                 final int index = in.readInt();
-                final CompoundTag tag = onlyText(NbtIo.read(in, accounter));
-                if (index >= 0 && index < data.blocks.length && data.getBlockState(index).getBlock() instanceof SignBlock) {
-                    data.signs.put(index, tag);
+                final CompoundTag tag = NbtIo.read(in, accounter);
+                if (index < 0 || index >= data.blocks.length) {
+                    continue;
+                }
+                final BlockState state = data.getBlockState(index);
+                if (state.getBlock() instanceof SignBlock) {
+                    data.tags.put(index, onlyText(tag));
+                } else if (BlockSettings.mayHave(state)) {
+                    data.tags.put(index, tag);
                 }
             }
             return data;
@@ -247,8 +270,9 @@ public final class PrintData {
         return inside ? getBlockState(index(pos.getX(), pos.getY(), pos.getZ())) : Blocks.AIR.defaultBlockState();
     }
 
+    /** The text of a sign, or what the client says is in a machine. */
     @Nullable
-    CompoundTag getSign(final int index) {
-        return this.signs.get(index);
+    CompoundTag getTag(final int index) {
+        return this.tags.get(index);
     }
 }

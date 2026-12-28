@@ -32,6 +32,12 @@ In survival mode and on servers, a Printing Station builds the hologram by itsel
   chest is missing or that two stations share cables. It can also leave out everything that is missing.
 - It only breaks blocks if you choose one of the modes that replace them. They are
   erased, with what is in them, and drop nothing.
+- It copies the settings of machines from other mods, such as filters, modes and speeds, but never what is in them.
+  Of Create and its addons it copies all that the Schematicannon does, and each filter costs one. Of other mods it copies what
+  looks like a setting and is not worth anything. For a mod that you trust with everything it saves, items included, add its
+  blocks to the block tag `schematica:copies_all_settings`.
+- Belts of Create are built in one go from pulley to pulley, for one belt and a shaft for each pulley. Shafts that are
+  already there are used.
 - The list beside its menu shows what is still missing.
 - Five upgrades, each made from the one before, raise the speed from 2 to 64 blocks per second, and the fuel for each block
   up to three times.
@@ -44,14 +50,20 @@ take off a station, a cable or a hitch.
 
 Exchanges blocks in the world for another block. Made from an emerald and two sticks, placed diagonally.
 
-- Sneak and left-click a block to choose it, or sneak and right-click to choose from a list with a search field.
+- Sneak and left-click a block to choose it, or sneak and right-click to choose from a list with a search field. B opens the
+  list as well.
+- While flying in creative mode, sneak and right-click holds you in place in the air. Do it again to let go.
 - Right-click a block to exchange it, and the connected blocks of the same kind, in an area of up to 9 x 9. A green outline
-  shows which. Page Up and Page Down change the area, and Z takes the last exchange back. The keys can be changed.
-- In survival mode each block costs one item, or two for a double slab, and the old block drops. To take an exchange back, you
-  need the old blocks in your inventory. In creative mode it costs nothing and nothing drops.
-- It never exchanges blocks that can hold items or liquids, unbreakable blocks, doors, beds or tall plants. Data packs can
-  protect more with the block tag `schematica:wand_cannot_replace`.
-- It lasts for 1561 blocks. The server can change that with `wandDurability`.
+  shows which. In survival mode the area is at most 5 x 5 (`wandArea`). Page Up and Page Down change it, and Z takes the last
+  exchange back. The keys can be changed.
+- In survival mode each block costs one item, or two for a double slab, and the old block drops what it would drop for a
+  pickaxe: stone gives cobblestone, and glass is lost. With Silk Touch on the wand, the block itself drops.
+- Ores are always lost, also with Silk Touch. Data packs can add more with the block tag `schematica:wand_destroys`.
+- To take an exchange back, you need what it dropped in your inventory. In creative mode it costs nothing and nothing drops.
+- It never exchanges blocks that can hold items or liquids, that nobody can collect, such as bedrock and budding amethyst, or
+  doors, beds and tall plants. Data packs can protect more with the block tag `schematica:wand_cannot_replace`.
+- The harder the block, the more it wears the wand and the longer the wand rests: 1 for stone, 11 and three seconds for
+  obsidian. It lasts for 1561. The server can change all that with `wandDurability`, `wandWear` and `wandDelay`.
 
 See `NOTICE.md` for credits and licenses.
 

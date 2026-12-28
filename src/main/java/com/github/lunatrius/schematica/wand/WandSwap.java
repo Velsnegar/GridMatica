@@ -2,6 +2,7 @@ package com.github.lunatrius.schematica.wand;
 
 import com.github.lunatrius.schematica.config.ServerConfig;
 import com.github.lunatrius.schematica.schematic.PrintRules;
+import com.github.lunatrius.schematica.station.StationContent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,6 +35,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,11 +46,12 @@ public final class WandSwap {
 
     /**
      * @param after what the wand left there
-     * @param original the items of the block that was there
-     * @param placed the items of the block that is there now
+     * @param item what to place to have the block again that was there
+     * @param dropped what the player got for that block, which can be nothing
+     * @param paid what the player gave for the block that is there now
      * @param sign the text, if it was a sign
      */
-    private record Change(BlockPos pos, BlockState before, BlockState after, List<ItemStack> original, List<ItemStack> placed, @Nullable CompoundTag sign) {}
+    private record Change(BlockPos pos, BlockState before, BlockState after, ItemStack item, List<ItemStack> dropped, List<ItemStack> paid, @Nullable CompoundTag sign) {}
 
     private record Undo(ResourceKey<Level> dimension, List<Change> changes) {}
 
@@ -84,11 +87,18 @@ public final class WandSwap {
         }
         final boolean free = player.hasInfiniteMaterials();
         final List<Change> changes = new ArrayList<>();
+        final Map<BlockState, Boolean> collectable = new IdentityHashMap<>();
         boolean refused = !mayUse(player, target);
         boolean missing = false;
-        for (final BlockPos pos : refused ? List.<BlockPos>of() : WandRules.area(level, center, face, WandItem.getSize(wand))) {
+        boolean impossible = false;
+        float hardest = 0;
+        for (final BlockPos pos : refused ? List.<BlockPos>of() : WandRules.area(level, center, face, WandItem.getSize(wand, player))) {
             final BlockState before = level.getBlockState(pos);
             final BlockState after = WandRules.canReplace(level, pos) ? WandRules.result(level, pos, before, target) : null;
+            if (after != null && !collectable.computeIfAbsent(before, state -> WandRules.isCollectable(player, pos, state))) {
+                impossible = true;
+                continue;
+            }
             if (after == null || !level.isUnobstructed(after, pos, CollisionContext.empty())) {
                 continue;
             }
@@ -97,10 +107,12 @@ public final class WandSwap {
                 continue;
             }
             final BlockEntity blockEntity = level.getBlockEntity(pos);
-            final List<ItemStack> original = items(before);
+            final ItemStack original = items(before).getFirst();
             if (blockEntity != null) {
-                original.forEach(stack -> stack.applyComponents(blockEntity.collectComponents()));
+                original.applyComponents(blockEntity.collectComponents());
             }
+            final float hardness = before.getDestroySpeed(level, pos);
+            final List<ItemStack> dropped = free ? List.of() : WandRules.drops(player, pos, before, wand);
             final CompoundTag sign = blockEntity instanceof SignBlockEntity ? blockEntity.saveWithoutMetadata(level.registryAccess()) : null;
             final List<ItemStack> placed = items(after);
             if (!free && !take(player, placed)) {
@@ -114,11 +126,12 @@ public final class WandSwap {
                 }
                 continue;
             }
-            changes.add(new Change(pos, before, after, original, placed, sign));
+            changes.add(new Change(pos, before, after, original, dropped, free ? List.of() : placed, sign));
+            hardest = Math.max(hardest, hardness);
             if (!free) {
-                original.forEach(stack -> Block.popResourceFromFace(level, pos, face, stack.copy()));
+                dropped.forEach(stack -> Block.popResourceFromFace(level, pos, face, stack.copy()));
                 if (ServerConfig.wandDurability() > 0) {
-                    wand.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+                    wand.hurtAndBreak(ServerConfig.wandWear(hardness), player, EquipmentSlot.MAINHAND);
                 }
                 if (wand.isEmpty()) {
                     break;
@@ -129,11 +142,14 @@ public final class WandSwap {
         if (!changes.isEmpty()) {
             LAST.put(player.getUUID(), new Undo(level.dimension(), changes.stream().map(change -> withFinalState(level, change)).toList()));
             effects(level, center, changes.getFirst());
+            if (!free && ServerConfig.wandDelay(hardest) > 0) {
+                player.getCooldowns().addCooldown(StationContent.WAND.get(), ServerConfig.wandDelay(hardest));
+            }
         }
         if (missing) {
             tell(player, ChatFormatting.YELLOW, changes.isEmpty() ? "noitems" : "someitems", changes.size(), target.getName());
         } else if (changes.isEmpty()) {
-            tell(player, ChatFormatting.RED, refused ? "protected" : "cannot");
+            tell(player, ChatFormatting.RED, refused ? "protected" : impossible ? "impossible" : "cannot");
         } else {
             tell(player, ChatFormatting.GREEN, "done", changes.size());
         }
@@ -142,7 +158,7 @@ public final class WandSwap {
     /** Neighbours that were exchanged later can have changed it, as with fences. */
     private static Change withFinalState(final Level level, final Change change) {
         final BlockState now = level.getBlockState(change.pos);
-        return now.is(change.after.getBlock()) ? new Change(change.pos, change.before, now, change.original, change.placed, change.sign) : change;
+        return now.is(change.after.getBlock()) ? new Change(change.pos, change.before, now, change.item, change.dropped, change.paid, change.sign) : change;
     }
 
     /** Takes back what the player exchanged last. What cannot be taken back yet can be tried again. */
@@ -179,23 +195,23 @@ public final class WandSwap {
                 left.add(change);
                 continue;
             }
-            if (!free && !take(player, change.original)) {
+            if (!free && !take(player, change.dropped)) {
                 missing = true;
                 left.add(change);
                 continue;
             }
-            if (!exchange(player, level, pos, now, before, change.original.getFirst(), change.sign)) {
+            if (!exchange(player, level, pos, now, before, change.item, change.sign)) {
                 if (!free) {
-                    change.original.forEach(stack -> give(player, stack.copy()));
+                    change.dropped.forEach(stack -> give(player, stack.copy()));
                 }
                 left.add(change);
                 continue;
             }
             if (!free) {
-                change.placed.forEach(stack -> give(player, stack.copy()));
+                change.paid.forEach(stack -> give(player, stack.copy()));
             }
             if (done++ == 0) {
-                effects(level, pos, new Change(pos, now, before, List.of(), List.of(), null));
+                effects(level, pos, new Change(pos, now, before, ItemStack.EMPTY, List.of(), List.of(), null));
             }
         }
         if (left.isEmpty()) {

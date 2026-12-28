@@ -1,6 +1,8 @@
 {
   "values": [
     "minecraft:spawner", "minecraft:trial_spawner", "minecraft:vault", "minecraft:ender_chest",
+    "minecraft:budding_amethyst", "minecraft:reinforced_deepslate",
+    { "id": "#c:budding_blocks", "required": false },
     { "id": "create:blaze_burner", "required": false },
     { "id": "#c:relocation_not_supported", "required": false }
   ]

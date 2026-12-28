@@ -1,45 +1,43 @@
 package com.github.lunatrius.schematica.station;
 
-import com.github.lunatrius.schematica.config.ServerConfig;
-import com.github.lunatrius.schematica.schematic.PrintRules;
-import com.github.lunatrius.schematica.schematic.ReplaceMode;
 import com.github.lunatrius.schematica.Perf;
 import com.github.lunatrius.schematica.Schematica;
-import com.mojang.authlib.GameProfile;
+import com.github.lunatrius.schematica.config.ServerConfig;
+import com.github.lunatrius.schematica.schematic.ModdedBlocks;
+import com.github.lunatrius.schematica.schematic.PrintRules;
+import com.github.lunatrius.schematica.schematic.ReplaceMode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.GameMasterBlock;
 import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
-
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.ChunkPos;
-
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -579,18 +577,16 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         final BlockPos local = data.position(index);
         final BlockPos pos = local.offset(this.job.origin);
         final BlockState original = data.getBlockState(index);
-        final BlockState expected = this.job.targets.computeIfAbsent(original, key -> StationRules.withoutExtras(PrintRules.target(key)));
+        final BlockState expected = this.job.target(original);
         this.concerned = pos;
-        if (world.isOutsideBuildHeight(pos) || !world.getWorldBorder().isWithinBounds(pos)) {
-            this.job.skipped++;
+        final boolean belt = Belts.isBelt(original);
+        final List<Part> parts = belt ? partsOfBelt(local) : partsOf(local, original, expected);
+        if (parts.isEmpty() || parts.stream().anyMatch(part -> world.isOutsideBuildHeight(part.pos) || !world.getWorldBorder().isWithinBounds(part.pos))) {
+            this.job.skipped++; // or only a piece of a belt
             return null;
         }
-
-        final BlockPos otherLocal = PrintRules.isSecondHalf(original) ? null : PrintRules.otherHalf(local, original);
-        final BlockState other = StationRules.companion(data, otherLocal);
-        final BlockPos otherPos = other == null ? null : otherLocal.offset(this.job.origin);
-        for (final BlockPos needed : StationRules.positions(pos, otherPos)) {
-            if (!isReady(needed, StationRules.cost(expected))) {
+        for (final Part part : parts) {
+            if (!isReady(part.pos, StationRules.cost(expected))) {
                 return StationStatus.NOT_LOADED;
             }
         }
@@ -599,18 +595,20 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         if (StationRules.isBentRail(expected, current)) {
             final FakePlayer player = player();
             if (!isProtected(player, List.of(pos))) {
-                build(player, pos, expected, current, null, null);
+                build(player, parts);
             }
             return null;
         }
-        if (StationRules.isDone(expected, current)) {
+        if (belt ? parts.stream().allMatch(part -> StationRules.isDone(part.state, world.getBlockState(part.pos))) : StationRules.isDone(expected, current)) {
             return null;
         }
         if (expected.getBlock() instanceof GameMasterBlock && !this.job.operator) {
             this.job.skipped++; // command blocks and the like, which this player could not place by hand either
             return null;
         }
-        final Map<Item, Integer> cost = StationRules.cost(expected, current);
+        final ModdedBlocks.Settings settings = this.job.settings(world, index);
+        final Map<Item, Integer> cost = belt ? Belts.cost(parts.stream().map(Part::pos).toList(), at -> stateAt(parts, at), world::getBlockState)
+                : StationRules.cost(expected, current, settings);
         final boolean free = cost.isEmpty();
         if (free && !(expected.getBlock() instanceof PistonHeadBlock
                 && StationRules.isHeadOf(expected, world.getBlockState(pos.relative(expected.getValue(BlockStateProperties.FACING).getOpposite()))))) {
@@ -619,23 +617,24 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         }
         final boolean liquid = expected.getBlock() instanceof LiquidBlock;
         final List<BlockPos> inTheWay = new ArrayList<>();
-        if (!current.canBeReplaced() || !liquid && current.is(expected.getBlock())) {
-            inTheWay.add(pos);
-        }
-        if (otherPos != null && !world.getBlockState(otherPos).canBeReplaced()) {
-            inTheWay.add(otherPos);
+        for (final Part part : parts) {
+            final BlockState there = world.getBlockState(part.pos);
+            final boolean shaft = belt && ModdedBlocks.instance.isShaftOf(part.state, there);
+            if (!shaft && !there.canBeReplaced() || part.pos.equals(pos) && !liquid && there.is(expected.getBlock())) {
+                inTheWay.add(part.pos);
+            }
         }
         for (final BlockPos target : inTheWay) {
             if (this.mode == ReplaceMode.KEEP_SOLID) {
                 this.concerned = target;
                 return StationStatus.OBSTRUCTED;
             }
-            if (!mayRemove(target, target.equals(pos) ? expected : other, world.getBlockState(target))) {
+            if (!mayRemove(target, stateAt(parts, target), world.getBlockState(target))) {
                 this.job.skipped++; // the player chose to keep such blocks
                 return null;
             }
         }
-        if (!world.isUnobstructed(expected, pos, CollisionContext.empty()) || otherPos != null && !world.isUnobstructed(other, otherPos, CollisionContext.empty())) {
+        if (parts.stream().anyMatch(part -> !world.isUnobstructed(part.state, part.pos, CollisionContext.empty()))) {
             return StationStatus.ENTITY;
         }
         for (final Map.Entry<Item, Integer> entry : cost.entrySet()) {
@@ -645,7 +644,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
             }
         }
         final FakePlayer player = player();
-        if (isProtected(player, StationRules.positions(pos, otherPos))) {
+        if (isProtected(player, parts.stream().map(Part::pos).toList())) {
             return StationStatus.PROTECTED;
         }
         final int heatNeeded = free ? 0 : heatNeeded();
@@ -664,19 +663,52 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         for (final BlockPos target : inTheWay) {
             placed = placed && (world.getBlockState(target).isAir() || remove(player, target));
         }
-        if (!placed || !build(player, pos, expected, world.getBlockState(pos), otherPos, other)) {
+        if (!placed || !build(player, parts)) {
             erased.forEach(snapshot -> snapshot.restore(FLAGS)); // nothing is erased for a block that may not be placed
             return StationStatus.PROTECTED;
         }
         this.heat -= heatNeeded;
         pay(cost);
-        final CompoundTag sign = data.getSign(index);
-        if (sign != null && world.getBlockEntity(pos) instanceof BlockEntity blockEntity) {
-            blockEntity.loadWithComponents(sign, world.registryAccess());
+        final CompoundTag sign = expected.getBlock() instanceof SignBlock ? data.getTag(index) : null;
+        final CompoundTag tag = settings == null ? sign : settings.tag();
+        if (belt) {
+            for (final Part part : parts) {
+                final BlockPos at = part.pos.subtract(this.job.origin);
+                ModdedBlocks.instance.finishBelt(world, part.pos, part.state, data.getTag(data.index(at.getX(), at.getY(), at.getZ())));
+            }
+        } else if (tag != null && world.getBlockEntity(pos) instanceof BlockEntity blockEntity) {
+            try {
+                ModdedBlocks.instance.load(blockEntity, tag.copy());
+            } catch (final RuntimeException e) {
+                Schematica.LOGGER.warn("Cannot fill in {} at {}", expected, pos, e); // the block itself is still fine
+            }
             blockEntity.setChanged();
-            world.sendBlockUpdated(pos, expected, expected, Block.UPDATE_CLIENTS);
+            final BlockState now = world.getBlockState(pos);
+            world.sendBlockUpdated(pos, now, now, Block.UPDATE_CLIENTS);
         }
         return StationStatus.PRINTING;
+    }
+
+    /** One of the blocks that are placed at once. */
+    private record Part(BlockPos pos, BlockState state) {}
+
+    private static BlockState stateAt(final List<Part> parts, final BlockPos pos) {
+        return parts.stream().filter(part -> part.pos.equals(pos)).findFirst().orElseThrow().state;
+    }
+
+    /** The block, and its other half if it has one. */
+    private List<Part> partsOf(final BlockPos local, final BlockState original, final BlockState expected) {
+        final BlockPos otherLocal = PrintRules.isSecondHalf(original) ? null : PrintRules.otherHalf(local, original);
+        final BlockState other = StationRules.companion(this.job.data, otherLocal);
+        final Part first = new Part(local.offset(this.job.origin), expected);
+        return other == null ? List.of(first) : List.of(first, new Part(otherLocal.offset(this.job.origin), other));
+    }
+
+    /** Nothing if it is not complete. */
+    private List<Part> partsOfBelt(final BlockPos local) {
+        final List<BlockPos> places = Belts.from(this.job.data, local);
+        return places == null ? List.of()
+                : places.stream().map(place -> new Part(place.offset(this.job.origin), this.job.target(this.job.data.getBlockState(place)))).toList();
     }
 
     /** For other mods, which want to know who builds there. */
@@ -689,33 +721,34 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         return targets.stream().anyMatch(target -> !world.mayInteract(player, target) || world.getServer().isUnderSpawnProtection(world, target, player));
     }
 
-    /** Places the block as the player who started the print. Other mods can refuse that; then everything is as before. */
-    private boolean build(final FakePlayer player, final BlockPos pos, final BlockState expected, final BlockState current,
-            @Nullable final BlockPos otherPos, @Nullable final BlockState other) {
+    /** Places the blocks as the player who started the print. Other mods can refuse that; then everything is as before. */
+    private boolean build(final FakePlayer player, final List<Part> parts) {
         final ServerLevel world = level();
+        final BlockPos pos = parts.getFirst().pos;
+        final BlockState expected = parts.getFirst().state;
         final List<BlockSnapshot> before = new ArrayList<>();
-        for (final BlockPos target : StationRules.positions(pos, otherPos)) {
-            before.add(BlockSnapshot.create(world.dimension(), world, target, FLAGS));
+        for (final Part part : parts) {
+            before.add(BlockSnapshot.create(world.dimension(), world, part.pos, FLAGS));
         }
         // Tall grass that makes way must not leave its other half standing.
-        final BlockPos grass = PrintRules.otherHalf(pos, current);
-        final BlockSnapshot upper = grass == null || grass.equals(otherPos) || !world.isLoaded(grass) || !world.getBlockState(grass).is(current.getBlock())
-                ? null : BlockSnapshot.create(world.dimension(), world, grass, FLAGS);
-        if (upper != null) {
-            world.setBlock(grass, world.getFluidState(grass).createLegacyBlock(), FLAGS);
+        final List<BlockSnapshot> halves = new ArrayList<>();
+        for (final Part part : parts) {
+            final BlockState current = world.getBlockState(part.pos);
+            final BlockPos grass = PrintRules.otherHalf(part.pos, current);
+            if (grass != null && parts.stream().noneMatch(other -> other.pos.equals(grass)) && world.isLoaded(grass) && world.getBlockState(grass).is(current.getBlock())) {
+                halves.add(BlockSnapshot.create(world.dimension(), world, grass, FLAGS));
+                world.setBlock(grass, world.getFluidState(grass).createLegacyBlock(), FLAGS);
+            }
         }
-        world.setBlock(pos, expected, FLAGS);
-        if (otherPos != null) {
-            world.setBlock(otherPos, other, FLAGS);
+        for (final Part part : parts) {
+            world.setBlock(part.pos, Belts.isBelt(part.state) ? ModdedBlocks.instance.bareBelt(part.state) : part.state, FLAGS);
         }
         final boolean refused = before.size() > 1 ? EventHooks.onMultiBlockPlace(player, before, Direction.UP) : EventHooks.onBlockPlace(player, before.getFirst(), Direction.UP);
         if (refused) {
             for (int i = before.size() - 1; i >= 0; i--) {
                 before.get(i).restore(FLAGS);
             }
-            if (upper != null) {
-                upper.restore(FLAGS);
-            }
+            halves.forEach(half -> half.restore(FLAGS));
             return false;
         }
         if (expected.getBlock() instanceof FallingBlock) {

@@ -3,6 +3,7 @@ package com.github.lunatrius.schematica.wand;
 import com.github.lunatrius.schematica.config.ServerConfig;
 import com.github.lunatrius.schematica.station.StationContent;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,6 +14,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.Tags;
@@ -47,10 +50,20 @@ public class WandItem extends Item {
         return validSize(wand.getOrDefault(StationContent.WAND_SIZE, 1));
     }
 
+    /** In survival mode the server allows less. */
+    public static int getSize(final ItemStack wand, final Player player) {
+        return Math.min(getSize(wand), maxSize(player));
+    }
+
+    public static int maxSize(final Player player) {
+        return player.hasInfiniteMaterials() ? MAX_SIZE : validSize(ServerConfig.wandArea());
+    }
+
     static void setSize(final ItemStack wand, final int size) {
         wand.set(StationContent.WAND_SIZE, validSize(size));
     }
 
+    /** The next smaller odd number, if it is even. */
     public static int validSize(final int size) {
         return Math.clamp(size, 1, MAX_SIZE) - 1 | 1;
     }
@@ -62,6 +75,9 @@ public class WandItem extends Item {
         if (player == null || context.getHand() != InteractionHand.MAIN_HAND || player.isSecondaryUseActive()
                 || !WandRules.canReplace(context.getLevel(), context.getClickedPos())) {
             return InteractionResult.PASS;
+        }
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResult.FAIL;
         }
         if (player instanceof ServerPlayer serverPlayer) {
             WandSwap.swap(serverPlayer, stack, context.getClickedPos(), context.getClickedFace());
@@ -89,6 +105,18 @@ public class WandItem extends Item {
         return material.is(Tags.Items.GEMS_EMERALD);
     }
 
+    /** As good as diamond tools. */
+    @Override
+    public int getEnchantmentValue(final ItemStack stack) {
+        return 10;
+    }
+
+    /** Besides those for everything that wears out. Not fortune, which would make more out of blocks. */
+    @Override
+    public boolean supportsEnchantment(final ItemStack stack, final Holder<Enchantment> enchantment) {
+        return enchantment.is(Enchantments.SILK_TOUCH) || super.supportsEnchantment(stack, enchantment);
+    }
+
     /** Neither wear nor another block to place should make the hand go down and up again. */
     @Override
     public boolean shouldCauseReequipAnimation(final ItemStack before, final ItemStack now, final boolean slotChanged) {
@@ -101,7 +129,7 @@ public class WandItem extends Item {
         if (block != Blocks.AIR) {
             tooltip.add(Component.translatable("schematica.wand.block", block.getName()).withStyle(ChatFormatting.GREEN));
         }
-        for (final String line : new String[] { ".tooltip", ".tooltip2", ".tooltip3" }) {
+        for (final String line : new String[] { ".tooltip", ".tooltip2", ".tooltip3", ".tooltip4", ".tooltip5" }) {
             tooltip.add(Component.translatable(getDescriptionId() + line).withStyle(ChatFormatting.GRAY));
         }
     }

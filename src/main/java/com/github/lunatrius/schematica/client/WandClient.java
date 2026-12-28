@@ -3,6 +3,7 @@ package com.github.lunatrius.schematica.client;
 import com.github.lunatrius.schematica.client.gui.Ui;
 import com.github.lunatrius.schematica.client.gui.WandScreen;
 import com.github.lunatrius.schematica.client.render.SchematicRenderer;
+import com.github.lunatrius.schematica.config.ServerConfig;
 import com.github.lunatrius.schematica.schematic.PrintRules;
 import com.github.lunatrius.schematica.wand.WandItem;
 import com.github.lunatrius.schematica.wand.WandNetwork;
@@ -13,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -34,6 +36,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -65,6 +68,10 @@ public final class WandClient {
     private static int blocks;
     /** Since a block was picked, until the button is up again: the block must not break when only the other key is let go. */
     private static boolean picking;
+    /** Since the player was held in the air or let go, until the button is up again. */
+    private static boolean locking;
+    /** Whether the player hangs in the air, no matter which keys are down. */
+    private static boolean locked;
 
     private WandClient() {}
 
@@ -84,13 +91,24 @@ public final class WandClient {
             event.setCanceled(true);
             return;
         }
+        if (event.isUseItem() && locking) {
+            event.setSwingHand(false);
+            event.setCanceled(true);
+            return;
+        }
         final Minecraft minecraft = Minecraft.getInstance();
         final ItemStack wand = wand();
-        if (wand.isEmpty() || !minecraft.player.isShiftKeyDown()) {
+        // Not what the player does: that ignores the key while hanging in the air.
+        if (wand.isEmpty() || !minecraft.options.keyShift.isDown() && !minecraft.player.isShiftKeyDown()) {
             return;
         }
         if (event.isUseItem() && event.getHand() == InteractionHand.MAIN_HAND) {
-            minecraft.setScreen(new WandScreen(minecraft.player, WandItem.getBlock(wand)));
+            if (locked || mayLock(minecraft.player) && !minecraft.player.onGround()) {
+                locking = true;
+                lock(minecraft.player, !locked);
+            } else {
+                openList(minecraft.player, wand);
+            }
         } else if (event.isAttack() && aim() != null) {
             picking = true;
             final Block block = Block.byItem(minecraft.level.getBlockState(aim().getBlockPos()).getBlock().asItem());
@@ -107,6 +125,40 @@ public final class WandClient {
         event.setCanceled(true);
     }
 
+    private static void openList(final LocalPlayer player, final ItemStack wand) {
+        Minecraft.getInstance().setScreen(new WandScreen(player, WandItem.getBlock(wand)));
+    }
+
+    private static boolean mayLock(final LocalPlayer player) {
+        return player.isCreative() && player.getAbilities().mayfly && !player.isPassenger();
+    }
+
+    private static void lock(final LocalPlayer player, final boolean lock) {
+        locked = lock;
+        if (lock && !player.getAbilities().flying) {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+        }
+        tell(Component.translatable(lock ? "schematica.wand.locked" : "schematica.wand.unlocked").withStyle(ChatFormatting.AQUA));
+    }
+
+    /** While the player is locked, none of the keys moves them, so shift can be used for the wand without going down. */
+    static void onMovementInput(final MovementInputUpdateEvent event) {
+        if (!locked) {
+            return;
+        }
+        final Input input = event.getInput();
+        input.leftImpulse = 0;
+        input.forwardImpulse = 0;
+        input.up = false;
+        input.down = false;
+        input.left = false;
+        input.right = false;
+        input.jumping = false;
+        input.shiftKeyDown = false;
+        event.getEntity().setDeltaMovement(Vec3.ZERO);
+    }
+
     private static void tell(final Component message) {
         Minecraft.getInstance().player.displayClientMessage(message, true);
     }
@@ -120,6 +172,7 @@ public final class WandClient {
     static void onTick() {
         final Minecraft minecraft = Minecraft.getInstance();
         picking &= minecraft.options.keyAttack.isDown();
+        locking &= minecraft.options.keyUse.isDown();
         final ItemStack wand = wand();
         int change = 0;
         while (KeyBindings.WAND_GROW.consumeClick()) {
@@ -132,13 +185,22 @@ public final class WandClient {
         while (KeyBindings.WAND_UNDO.consumeClick()) {
             undo = true;
         }
+        boolean list = false;
+        while (KeyBindings.WAND_LIST.consumeClick()) {
+            list = true;
+        }
         if (wand.isEmpty()) {
             clear();
             return;
         }
-        final int size = WandItem.getSize(wand);
-        if (WandItem.validSize(size + change) != size) {
-            PacketDistributor.sendToServer(new WandNetwork.Resize(WandItem.validSize(size + change)));
+        locked &= mayLock(minecraft.player) && minecraft.player.getAbilities().flying;
+        if (list && minecraft.screen == null) {
+            openList(minecraft.player, wand);
+        }
+        final int size = WandItem.getSize(wand, minecraft.player);
+        final int newSize = Math.min(WandItem.validSize(size + change), WandItem.maxSize(minecraft.player));
+        if (newSize != size) {
+            PacketDistributor.sendToServer(new WandNetwork.Resize(newSize));
         }
         if (undo) {
             PacketDistributor.sendToServer(new WandNetwork.TakeBack());
@@ -147,7 +209,7 @@ public final class WandClient {
         final BlockHitResult hit = aim();
         final Target now = hit == null ? null : new Target(hit.getBlockPos(), hit.getDirection(), WandItem.getBlock(wand), size);
         if (now == null) {
-            clear();
+            forgetTarget();
         } else if (!now.equals(target) || ++age >= REFRESH_TICKS) {
             target = now;
             age = 0;
@@ -156,6 +218,11 @@ public final class WandClient {
     }
 
     static void clear() {
+        locked = false;
+        forgetTarget();
+    }
+
+    private static void forgetTarget() {
         target = null;
         ready = null;
         lacking = null;
@@ -248,16 +315,33 @@ public final class WandClient {
             return;
         }
         final Block block = WandItem.getBlock(wand);
-        final int size = WandItem.getSize(wand);
+        final int size = WandItem.getSize(wand, minecraft.player);
+        final boolean free = minecraft.player.hasInfiniteMaterials();
         final List<Component> lines = new ArrayList<>();
         lines.add(block == Blocks.AIR ? Component.translatable("schematica.wand.none").withStyle(ChatFormatting.YELLOW) : block.getName().withStyle(ChatFormatting.GREEN));
         lines.add(Component.translatable("schematica.wand.area", size, size, blocks));
         if (block != Blocks.AIR) {
             final int count = WandSwap.count(minecraft.player, block.asItem());
-            lines.add(minecraft.player.hasInfiniteMaterials() ? Component.translatable("schematica.wand.unlimited")
+            lines.add(free ? Component.translatable("schematica.wand.unlimited")
                     : Component.translatable("schematica.wand.items", count).withStyle(count == 0 ? ChatFormatting.RED : ChatFormatting.WHITE));
         }
+        if (!free && target != null && ready != null) {
+            final BlockState state = minecraft.level.getBlockState(target.pos);
+            final float hardness = state.getDestroySpeed(minecraft.level, target.pos);
+            if (WandItem.getBlock(wand) != Blocks.AIR && hardness >= 0) {
+                lines.add(Component.translatable("schematica.wand.wear", ServerConfig.wandWear(hardness)));
+            }
+            if (WandRules.isLost(state)) {
+                lines.add(Component.translatable("schematica.wand.lost").withStyle(ChatFormatting.RED));
+            }
+        }
+        if (locked) {
+            lines.add(Component.translatable("schematica.wand.hanging").withStyle(ChatFormatting.AQUA));
+        }
         lines.add(Component.translatable("schematica.wand.hint.pick").withStyle(ChatFormatting.GRAY));
+        if (mayLock(minecraft.player)) {
+            lines.add(Component.translatable("schematica.wand.hint.lock", KeyBindings.WAND_LIST.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
+        }
         lines.add(Component.translatable("schematica.wand.hint.keys", KeyBindings.WAND_GROW.getTranslatedKeyMessage(), KeyBindings.WAND_SHRINK.getTranslatedKeyMessage(),
                 KeyBindings.WAND_UNDO.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
 

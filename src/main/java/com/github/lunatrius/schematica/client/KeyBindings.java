@@ -1,11 +1,11 @@
 package com.github.lunatrius.schematica.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.KeyMapping;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.client.settings.KeyModifier;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -31,10 +31,11 @@ public final class KeyBindings {
     public static final KeyMapping WAND_GROW = key("wandGrow", GLFW.GLFW_KEY_PAGE_UP);
     public static final KeyMapping WAND_SHRINK = key("wandShrink", GLFW.GLFW_KEY_PAGE_DOWN);
     public static final KeyMapping WAND_UNDO = key("wandUndo", GLFW.GLFW_KEY_Z);
+    public static final KeyMapping WAND_LIST = key("wandList", GLFW.GLFW_KEY_B);
 
     private static final List<KeyMapping> ALL = List.of(LOAD, HOLOGRAMS, SAVE, CONTROL, LAYER_INC, LAYER_DEC, LAYER_TOGGLE,
             RENDER_TOGGLE, PRINTER_TOGGLE, MATERIALS, SWAP, CHESTS, MOVE_HERE, PICK_BLOCK,
-            WAND_GROW, WAND_SHRINK, WAND_UNDO);
+            WAND_GROW, WAND_SHRINK, WAND_UNDO, WAND_LIST);
 
     private KeyBindings() {}
 

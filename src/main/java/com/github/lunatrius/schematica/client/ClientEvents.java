@@ -43,6 +43,7 @@ final class ClientEvents {
         NeoForge.EVENT_BUS.addListener(ToolHandler::onRenderGui);
         NeoForge.EVENT_BUS.addListener(FrameRenderer::onRenderStage);
         NeoForge.EVENT_BUS.addListener(WandClient::onInteract);
+        NeoForge.EVENT_BUS.addListener(WandClient::onMovementInput);
         NeoForge.EVENT_BUS.addListener(WandClient::onRenderStage);
         NeoForge.EVENT_BUS.addListener(WandClient::onRenderGui);
         NeoForge.EVENT_BUS.addListener(CreativePaste::onServerTick);

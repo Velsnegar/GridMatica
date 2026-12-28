@@ -2,6 +2,7 @@ package com.github.lunatrius.schematica.schematic;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.FloatTag;
@@ -17,10 +18,14 @@ import net.minecraft.world.phys.Vec3;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /** Turned and mirrored copies of a schematic. */
 public final class SchematicTransform {
+    /** What the world of the client knows, which some data of machines needs. Null outside of a world. */
+    public static Supplier<HolderLookup.Provider> registries = () -> null;
+
     private SchematicTransform() {}
 
     /** A quarter turn clockwise, seen from above. */
@@ -30,7 +35,8 @@ public final class SchematicTransform {
                 pos -> new BlockPos(length - 1 - pos.getZ(), pos.getY(), pos.getX()),
                 (pos, height) -> new Vec3(length - pos.z, pos.y, pos.x),
                 state -> state.rotate(Rotation.CLOCKWISE_90),
-                Rotation.CLOCKWISE_90::rotate, yaw -> yaw + 90);
+                Rotation.CLOCKWISE_90::rotate, yaw -> yaw + 90,
+                (state, tag) -> turned(state, tag, Rotation.CLOCKWISE_90, Mirror.NONE));
     }
 
     /**
@@ -49,7 +55,13 @@ public final class SchematicTransform {
                 pos -> x ? new BlockPos(width - 1 - pos.getX(), pos.getY(), pos.getZ()) : new BlockPos(pos.getX(), pos.getY(), length - 1 - pos.getZ()),
                 (pos, height) -> x ? new Vec3(width - pos.x, pos.y, pos.z) : new Vec3(pos.x, pos.y, length - pos.z),
                 state -> MirroredState.of(state, axis),
-                mirror::mirror, yaw -> x ? -yaw : 180 - yaw);
+                mirror::mirror, yaw -> x ? -yaw : 180 - yaw,
+                (state, tag) -> turned(state, tag, Rotation.NONE, mirror));
+    }
+
+    private static CompoundTag turned(final BlockState state, final CompoundTag tag, final Rotation rotation, final Mirror mirror) {
+        final HolderLookup.Provider known = registries.get();
+        return known == null ? tag : ModdedBlocks.instance.turned(state, tag, rotation, mirror, known);
     }
 
     private static Schematic turnOver(final Schematic source) {
@@ -59,7 +71,8 @@ public final class SchematicTransform {
                 // Entities stay upright in the space they took.
                 (pos, tall) -> new Vec3(pos.x, height - pos.y - tall, pos.z),
                 state -> MirroredState.of(state, Direction.Axis.Y),
-                facing -> facing.getAxis() == Direction.Axis.Y ? facing.getOpposite() : facing, yaw -> yaw);
+                facing -> facing.getAxis() == Direction.Axis.Y ? facing.getOpposite() : facing, yaw -> yaw,
+                (state, tag) -> tag);
         Supports.removeUnsupported(source, result, place);
         NeighbourConnections.updateHeights(result);
         return result;
@@ -67,7 +80,7 @@ public final class SchematicTransform {
 
     private static Schematic transform(final Schematic source, final Schematic target, final UnaryOperator<BlockPos> blockPos,
             final BiFunction<Vec3, Float, Vec3> entityPos, final UnaryOperator<BlockState> state, final UnaryOperator<Direction> facing,
-            final UnaryOperator<Float> yaw) {
+            final UnaryOperator<Float> yaw, final BiFunction<BlockState, CompoundTag, CompoundTag> data) {
         target.setAuthor(source.getAuthor());
         final Map<BlockState, BlockState> states = new IdentityHashMap<>();
         for (final BlockPos pos : BlockPos.betweenClosed(0, 0, 0, source.getWidth() - 1, source.getHeight() - 1, source.getLength() - 1)) {
@@ -82,7 +95,7 @@ public final class SchematicTransform {
             tag.putInt("x", moved.getX());
             tag.putInt("y", moved.getY());
             tag.putInt("z", moved.getZ());
-            target.setBlockEntity(moved, tag);
+            target.setBlockEntity(moved, data.apply(target.getBlockState(moved), tag));
         });
         for (final CompoundTag original : source.getEntities()) {
             final CompoundTag tag = original.copy();

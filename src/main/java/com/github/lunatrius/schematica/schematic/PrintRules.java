@@ -2,12 +2,13 @@ package com.github.lunatrius.schematica.schematic;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LadderBlock;
 import net.minecraft.world.level.block.LeverBlock;
@@ -27,6 +28,8 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -42,7 +45,7 @@ public final class PrintRules {
             "enabled", "has_book", "has_record", "crafting", "attached", "disarmed", "bottom", "locked", "shape", "honey_level",
             "charges", "dusted", "berries", "bloom", "shrieking", "can_summon", "sculk_sensor_phase", "thickness", "unstable",
             "ominous", "trial_spawner_state", "vault_state", "bites", "tilt", "eye", "hatch", "leaves", "signal_fire",
-            "has_bottle_0", "has_bottle_1", "has_bottle_2");
+            "has_bottle_0", "has_bottle_1", "has_bottle_2", "top", "large");
     /** Fixed when the block is placed; a mistake here can only be mended by breaking the block. */
     private static final Set<String> ORIENTATION = Set.of(
             "facing", "axis", "half", "face", "rotation", "hanging", "orientation", "vertical_direction", "hinge", "attachment", "part", "type");
@@ -73,7 +76,11 @@ public final class PrintRules {
         if (state.getBlock() instanceof FlowerPotBlock pot && pot.getPotted() != Blocks.AIR) {
             return Map.of(Items.FLOWER_POT, 1, pot.getPotted().asItem(), 1);
         }
-        final Item item = state.getBlock().asItem();
+        final Map<Item, Integer> special = ModdedBlocks.instance.cost(state);
+        if (special != null) {
+            return special;
+        }
+        final Item item = item(state);
         if (item == Items.AIR) {
             return Map.of();
         }
@@ -88,6 +95,24 @@ public final class PrintRules {
             count = Math.max(1, (int) PipeBlock.PROPERTY_BY_DIRECTION.values().stream().filter(face -> state.getOptionalValue(face).orElse(false)).count());
         }
         return Map.of(item, count);
+    }
+
+    /** Some blocks have one item for each way they can stand, as the gearbox of Create. The block knows which one it is. */
+    private static Item item(final BlockState state) {
+        final Block block = state.getBlock();
+        final Item item = block.asItem();
+        if (item == Items.AIR || BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("minecraft")) {
+            return item;
+        }
+        try {
+            final Schematic alone = new Schematic(1, 1, 1);
+            alone.setBlockState(BlockPos.ZERO, state);
+            final BlockHitResult hit = new BlockHitResult(Vec3.ZERO, Direction.UP, BlockPos.ZERO, false);
+            final Item picked = state.getCloneItemStack(hit, NeighbourConnections.view(alone, () -> {}), BlockPos.ZERO, null).getItem();
+            return picked instanceof BlockItem blockItem && blockItem.getBlock() == block ? picked : item;
+        } catch (final RuntimeException | LinkageError e) {
+            return item; // it needs a real world to tell
+        }
     }
 
     /** Whether the block can stand in the air by itself, unlike torches, rails or plants. */

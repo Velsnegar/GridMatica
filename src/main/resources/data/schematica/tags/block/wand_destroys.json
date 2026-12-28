@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#minecraft:coal_ores", "#minecraft:copper_ores", "#minecraft:diamond_ores", "#minecraft:emerald_ores",
+    "#minecraft:gold_ores", "#minecraft:iron_ores", "#minecraft:lapis_ores", "#minecraft:redstone_ores",
+    "minecraft:nether_quartz_ore", "minecraft:ancient_debris",
+    { "id": "#c:ores", "required": false },
+    { "id": "#c:ore", "required": false },
+    { "id": "#c:ores_in_ground/stone", "required": false },
+    { "id": "#c:ores_in_ground/deepslate", "required": false },
+    { "id": "#c:ores_in_ground/netherrack", "required": false },
+    { "id": "#c:ores_in_ground/end_stone", "required": false },
+    { "id": "#forge:ores", "required": false }
+  ]
+}

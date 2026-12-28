@@ -12,13 +12,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CandleBlock;
@@ -42,11 +45,16 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Which blocks the wand exchanges, and what becomes of them. */
 public final class WandRules {
     /** Lets data packs protect more blocks. */
     private static final TagKey<Block> PROTECTED = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(Schematica.MODID, "wand_cannot_replace"));
+    /** Never given back, not even with silk touch. */
+    private static final TagKey<Block> LOST = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(Schematica.MODID, "wand_destroys"));
+    /** For ores of mods that forgot the tag. */
+    private static final Pattern ORE = Pattern.compile("(.*[_/])?ore");
     /** Set by redstone. The block finds out by itself after it is placed. */
     private static final Set<String> SIGNALS = Set.of("powered", "power", "triggered", "extended", "lit", "enabled");
     /** Something in the block that its item does not give back. */
@@ -64,7 +72,7 @@ public final class WandRules {
 
     private static boolean isPlain(final BlockState state) {
         final Map<Item, Integer> cost = PrintRules.cost(state);
-        return !(state.getBlock() instanceof LiquidBlock) && !isDouble(state) && !cost.isEmpty()
+        return !(state.getBlock() instanceof LiquidBlock) && !isDouble(state) && !cost.isEmpty() && state.getBlock().asItem() != Items.AIR
                 // Nobody would get the bucket back that powder snow comes in.
                 && cost.keySet().stream().allMatch(item -> StationRules.remainder(item).isEmpty());
     }
@@ -78,6 +86,46 @@ public final class WandRules {
         final BlockState state = level.getBlockState(pos);
         return isPlain(state) && !state.is(PROTECTED) && state.getDestroySpeed(level, pos) >= 0
                 && !state.getOptionalValue(BlockStateProperties.EXTENDED).orElse(false) && !isFilled(state) && !isStorage(level, pos, state);
+    }
+
+    /** Whether the block is gone for good when it is exchanged: all ores. */
+    public static boolean isLost(final BlockState state) {
+        return state.is(LOST) || isOreName(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
+    }
+
+    static boolean isOreName(final String path) {
+        return ORE.matcher(path).matches();
+    }
+
+    /** What the block drops with the enchantments of the wand, whatever tool it may need otherwise. */
+    static List<ItemStack> drops(final ServerPlayer player, final BlockPos pos, final BlockState state, final ItemStack wand) {
+        return isLost(state) ? List.of() : dropsWith(player, pos, state, wand);
+    }
+
+    private static List<ItemStack> dropsWith(final ServerPlayer player, final BlockPos pos, final BlockState state, final ItemStack tool) {
+        final List<ItemStack> drops = new ArrayList<>();
+        for (final ItemStack stack : Block.getDrops(state, player.serverLevel(), pos, player.serverLevel().getBlockEntity(pos), player, tool)) {
+            final ItemStack same = drops.stream().filter(other -> ItemStack.isSameItemSameComponents(other, stack)).findFirst().orElse(null);
+            if (same != null) {
+                same.grow(stack.getCount());
+            } else if (!stack.isEmpty()) {
+                drops.add(stack.copy());
+            }
+        }
+        return drops;
+    }
+
+    /** Whether there is any way to get something out of the block, unlike budding amethyst. Only the server knows. */
+    static boolean isCollectable(final ServerPlayer player, final BlockPos pos, final BlockState state) {
+        final ItemStack pickaxe = new ItemStack(Items.NETHERITE_PICKAXE);
+        pickaxe.enchant(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+        // Some drops come only now and then.
+        for (int i = 0; i < 8; i++) {
+            if (!dropsWith(player, pos, state, i % 2 == 0 ? pickaxe : new ItemStack(Items.SHEARS)).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean isFilled(final BlockState state) {

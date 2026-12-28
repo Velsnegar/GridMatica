@@ -1,7 +1,15 @@
 package com.github.lunatrius.schematica.station;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.github.lunatrius.schematica.schematic.PrintRules;
 import com.github.lunatrius.schematica.schematic.Schematic;
+import org.junit.jupiter.api.Test;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -16,10 +24,9 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -27,13 +34,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PrintDataTest {
     private static final BlockState STONE = Blocks.STONE.defaultBlockState();
@@ -89,12 +89,12 @@ class PrintDataTest {
         chest.put("Items", new ListTag());
         schematic.setBlockEntity(new BlockPos(1, 0, 0), chest);
         final PrintData data = PrintData.decode(PrintData.encode(schematic, (pos, state) -> true), 10);
-        final CompoundTag result = data.getSign(0);
+        final CompoundTag result = data.getTag(0);
         assertNotNull(result);
         assertTrue(result.toString().contains("hello"));
         assertFalse(result.toString().contains("op me"));
         assertFalse(result.toString().contains("selector"));
-        assertEquals(null, data.getSign(1));
+        assertEquals(null, data.getTag(1));
     }
 
     @Test
@@ -167,12 +167,12 @@ class PrintDataTest {
         assertEquals(Map.of(Items.LAVA_BUCKET, 1), StationRules.cost(Blocks.LAVA.defaultBlockState()));
         final BlockState wet = Blocks.STONE_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
         final BlockState air = Blocks.AIR.defaultBlockState();
-        assertEquals(Map.of(Items.STONE_SLAB, 1, Items.WATER_BUCKET, 1), StationRules.cost(wet, air));
-        assertEquals(Map.of(Items.STONE_SLAB, 1), StationRules.cost(wet, Blocks.WATER.defaultBlockState()));
-        assertEquals(Map.of(Items.STONE_SLAB, 1), StationRules.cost(Blocks.STONE_SLAB.defaultBlockState(), air));
-        assertEquals(Map.of(Items.WATER_BUCKET, 1), StationRules.cost(Blocks.WATER.defaultBlockState(), air));
-        assertEquals(Map.of(Items.KELP, 1, Items.WATER_BUCKET, 1), StationRules.cost(Blocks.KELP.defaultBlockState(), air));
-        assertTrue(StationRules.cost(Blocks.BUBBLE_COLUMN.defaultBlockState(), air).isEmpty());
+        assertEquals(Map.of(Items.STONE_SLAB, 1, Items.WATER_BUCKET, 1), StationRules.cost(wet, air, null));
+        assertEquals(Map.of(Items.STONE_SLAB, 1), StationRules.cost(wet, Blocks.WATER.defaultBlockState(), null));
+        assertEquals(Map.of(Items.STONE_SLAB, 1), StationRules.cost(Blocks.STONE_SLAB.defaultBlockState(), air, null));
+        assertEquals(Map.of(Items.WATER_BUCKET, 1), StationRules.cost(Blocks.WATER.defaultBlockState(), air, null));
+        assertEquals(Map.of(Items.KELP, 1, Items.WATER_BUCKET, 1), StationRules.cost(Blocks.KELP.defaultBlockState(), air, null));
+        assertTrue(StationRules.cost(Blocks.BUBBLE_COLUMN.defaultBlockState(), air, null).isEmpty());
         assertEquals(Items.BUCKET, StationRules.remainder(Items.LAVA_BUCKET).getItem());
         assertEquals(Items.BUCKET, StationRules.remainder(Items.POWDER_SNOW_BUCKET).getItem());
         assertTrue(StationRules.remainder(Items.STONE).isEmpty());

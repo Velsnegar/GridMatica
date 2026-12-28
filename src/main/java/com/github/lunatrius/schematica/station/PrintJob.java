@@ -1,12 +1,18 @@
 package com.github.lunatrius.schematica.station;
 
-import com.mojang.authlib.GameProfile;
 import com.github.lunatrius.schematica.Schematica;
+import com.github.lunatrius.schematica.schematic.ModdedBlocks;
+import com.github.lunatrius.schematica.schematic.PrintRules;
+import com.mojang.authlib.GameProfile;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.SignBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -43,7 +49,9 @@ final class PrintJob {
     final String playerName;
     final GameProfile profile;
     /** The block to place for each one of the schematic. */
-    final Map<BlockState, BlockState> targets = new IdentityHashMap<>();
+    private final Map<BlockState, BlockState> targets = new IdentityHashMap<>();
+    /** What is copied into the machines, by index, as soon as somebody asked for it. */
+    private final Int2ObjectMap<ModdedBlocks.Settings> settings = new Int2ObjectOpenHashMap<>();
     /** Whether that player could place command blocks. */
     final boolean operator;
     /** How many places of the order are done. */
@@ -76,6 +84,21 @@ final class PrintJob {
         this.playerName = playerName;
         this.profile = new GameProfile(player, playerName);
         this.operator = operator;
+    }
+
+    BlockState target(final BlockState original) {
+        return this.targets.computeIfAbsent(original, key -> StationRules.withoutExtras(PrintRules.target(key)));
+    }
+
+    /** Null for signs and for everything else that has no settings. */
+    @Nullable
+    ModdedBlocks.Settings settings(final ServerLevel level, final int index) {
+        final CompoundTag tag = this.data.getTag(index);
+        final BlockState state = target(this.data.getBlockState(index));
+        if (tag == null || state.getBlock() instanceof SignBlock || Belts.isBelt(state)) {
+            return null;
+        }
+        return this.settings.computeIfAbsent(index, key -> BlockSettings.of(level, this.data.position(index).offset(this.origin), state, tag));
     }
 
     boolean isChecking() {

@@ -69,7 +69,7 @@ public final class WandNetwork {
                     }
                 }))
                 .playToServer(Resize.TYPE, Resize.CODEC, (payload, context) -> withWand((ServerPlayer) context.player(),
-                        (player, wand) -> WandItem.setSize(wand, payload.size())))
+                        (player, wand) -> WandItem.setSize(wand, Math.min(payload.size(), WandItem.maxSize(player)))))
                 .playToServer(TakeBack.TYPE, TakeBack.CODEC, (payload, context) -> withWand((ServerPlayer) context.player(), (player, wand) -> WandSwap.undo(player)));
     }
 }

@@ -39,8 +39,17 @@ public final class ServerConfig {
             .comment("How many cables one station can use.")
             .translation(LANG + "maxCables").defineInRange("maxCables", 1024, 16, 8192);
     public static final ModConfigSpec.IntValue WAND_DURABILITY = BUILDER
-            .comment("How many blocks an emerald wand exchanges before it breaks. 0 means that it never breaks.")
+            .comment("How much an emerald wand can take before it breaks. Each block costs 1 or more, depending on its hardness. 0 means that it never breaks.")
             .translation(LANG + "wandDurability").defineInRange("wandDurability", WandItem.DURABILITY, 0, 1_000_000);
+    public static final ModConfigSpec.IntValue WAND_AREA = BUILDER
+            .comment("The widest area of an emerald wand in survival mode: 1, 3, 5, 7 or 9 blocks. In creative mode it is always 9.")
+            .translation(LANG + "wandArea").defineInRange("wandArea", 5, 1, WandItem.MAX_SIZE);
+    public static final ModConfigSpec.DoubleValue WAND_WEAR = BUILDER
+            .comment("How much more an emerald wand wears for each point of hardness of the block. Each block costs at least 1. Stone has a hardness of 1.5 and obsidian of 50.")
+            .translation(LANG + "wandWear").defineInRange("wandWear", 0.2, 0, 100);
+    public static final ModConfigSpec.DoubleValue WAND_DELAY = BUILDER
+            .comment("How many ticks an emerald wand rests in survival mode for each point of hardness of the hardest block it exchanged. 20 ticks are a second.")
+            .translation(LANG + "wandDelay").defineInRange("wandDelay", 1.2, 0, 100);
     /** Blocks per second without an upgrade and with each of the five. */
     private static final List<ModConfigSpec.IntValue> SPEEDS;
 
@@ -61,12 +70,30 @@ public final class ServerConfig {
     /** Faster stations burn more for each block, not only more blocks in the same time. */
     private static final double[] HEAT_FACTORS = { 1, 1.2, 1.5, 2, 2.5, 3 };
 
+    /** Ten seconds, for blocks of mods that are harder than anything else. */
+    private static final int MAX_WAND_DELAY = 200;
+
     private static final float[] STRESS_FACTORS = { 1, 1.5F, 2, 3, 4, 6 };
     /** Without an upgrade and with each of them. */
     public static final int LEVELS = STRESS_FACTORS.length;
 
     public static int wandDurability() {
         return SPEC.isLoaded() ? WAND_DURABILITY.get() : WAND_DURABILITY.getDefault();
+    }
+
+    /** The widest area in survival mode. */
+    public static int wandArea() {
+        return SPEC.isLoaded() ? WAND_AREA.get() : WAND_AREA.getDefault();
+    }
+
+    /** How much of the wand one block of that hardness uses up. */
+    public static int wandWear(final float hardness) {
+        return 1 + (int) (hardness * (SPEC.isLoaded() ? WAND_WEAR.get() : WAND_WEAR.getDefault()));
+    }
+
+    /** For how many ticks the wand rests afterwards. */
+    public static int wandDelay(final float hardness) {
+        return (int) Math.min(MAX_WAND_DELAY, Math.ceil(hardness * WAND_DELAY.get()));
     }
 
     /** What a hitch asks of the network of Create for each RPM. */

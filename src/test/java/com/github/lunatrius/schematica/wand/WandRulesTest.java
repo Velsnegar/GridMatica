@@ -1,5 +1,11 @@
 package com.github.lunatrius.schematica.wand;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -11,14 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WandRulesTest {
     @BeforeAll
@@ -78,5 +78,15 @@ class WandRulesTest {
         assertEquals(3, WandItem.validSize(3));
         assertEquals(9, WandItem.validSize(9));
         assertEquals(9, WandItem.validSize(Integer.MAX_VALUE));
+    }
+
+    @Test
+    void knowsOresByName() {
+        for (final String ore : List.of("iron_ore", "deepslate_zinc_ore", "ores/tin_ore", "ore")) {
+            assertTrue(WandRules.isOreName(ore), ore);
+        }
+        for (final String other : List.of("core", "spore", "stone", "ore_crusher", "bookstore", "iron_ore_bricks")) {
+            assertFalse(WandRules.isOreName(other), other);
+        }
     }
 }

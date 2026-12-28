@@ -1,14 +1,15 @@
 package com.github.lunatrius.schematica.create;
 
-import com.github.lunatrius.schematica.config.ServerConfig;
 import com.github.lunatrius.schematica.Schematica;
+import com.github.lunatrius.schematica.config.ServerConfig;
+import com.github.lunatrius.schematica.schematic.ModdedBlocks;
 import com.github.lunatrius.schematica.station.StationContent;
 import com.simibubi.create.api.stress.BlockStressValues;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -37,6 +38,7 @@ public final class CreateSupport {
     private CreateSupport() {}
 
     public static void register(final IEventBus modBus) {
+        ModdedBlocks.instance = new CreateBlocks();
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);

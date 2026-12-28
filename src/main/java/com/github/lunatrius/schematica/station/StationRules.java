@@ -1,6 +1,7 @@
 package com.github.lunatrius.schematica.station;
 
 import com.github.lunatrius.schematica.schematic.BlockComparison;
+import com.github.lunatrius.schematica.schematic.ModdedBlocks;
 import com.github.lunatrius.schematica.schematic.PrintRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
@@ -9,8 +10,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
-import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LavaCauldronBlock;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
@@ -24,7 +25,6 @@ import net.minecraft.world.level.material.Fluids;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -58,9 +58,13 @@ public final class StationRules {
         return state;
     }
 
-    /** With a bucket of water for a block that has some in it, unless there is water already. */
-    static Map<Item, Integer> cost(final BlockState state, final BlockState current) {
-        final Map<Item, Integer> cost = cost(state);
+    /**
+     * With a bucket of water for a block that has some in it, unless there is water already.
+     *
+     * @param settings what is copied into the block, which can cost something as well
+     */
+    static Map<Item, Integer> cost(final BlockState state, final BlockState current, @Nullable final ModdedBlocks.Settings settings) {
+        final Map<Item, Integer> cost = settings == null || settings.cost() == null ? cost(state) : settings.cost();
         if (cost.isEmpty() || state.getBlock() instanceof LiquidBlock || !isWater(state) || isWater(current)) {
             return cost;
         }
@@ -120,9 +124,5 @@ public final class StationRules {
     static boolean isHeadOf(final BlockState head, final BlockState base) {
         return head.getBlock() instanceof PistonHeadBlock && base.getBlock() instanceof PistonBaseBlock
                 && base.getValue(PistonBaseBlock.EXTENDED) && base.getValue(BlockStateProperties.FACING) == head.getValue(BlockStateProperties.FACING);
-    }
-
-    static List<BlockPos> positions(final BlockPos pos, @Nullable final BlockPos other) {
-        return other == null ? List.of(pos) : List.of(pos, other);
     }
 }
