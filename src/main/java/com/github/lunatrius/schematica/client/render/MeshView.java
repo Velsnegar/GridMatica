@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
@@ -40,8 +41,11 @@ final class MeshView implements BlockAndTintGetter {
         RESOLVERS.add(BiomeColors.WATER_COLOR_RESOLVER);
     }
 
+    private final PreviewLevel preview;
     private final Schematic schematic;
     private final BlockPos placement;
+    /** What the block entities in this section tell their models. */
+    private final Map<BlockPos, ModelData> modelData = new HashMap<>();
     private final LayerMode layerMode;
     private final int layer;
     private final BlockPos section;
@@ -55,7 +59,8 @@ final class MeshView implements BlockAndTintGetter {
     private boolean incomplete;
 
     /** On the client thread. */
-    MeshView(final ClientLevel level, final Placement placement, final BlockPos section) {
+    MeshView(final ClientLevel level, final PreviewLevel preview, final Placement placement, final BlockPos section) {
+        this.preview = preview;
         this.schematic = placement.getSchematic();
         this.placement = placement.getOrigin();
         this.layerMode = placement.getLayerMode();
@@ -85,6 +90,23 @@ final class MeshView implements BlockAndTintGetter {
         return this.incomplete;
     }
 
+    PreviewLevel getPreview() {
+        return this.preview;
+    }
+
+    /** On the client thread. */
+    void addModelData(final BlockEntity blockEntity) {
+        final ModelData data = blockEntity.getModelData();
+        if (data != ModelData.EMPTY) {
+            this.modelData.put(blockEntity.getBlockPos(), data);
+        }
+    }
+
+    @Override
+    public ModelData getModelData(final BlockPos pos) {
+        return this.modelData.getOrDefault(pos, ModelData.EMPTY);
+    }
+
     @Override
     public BlockState getBlockState(final BlockPos pos) {
         return getBlockState(pos.getX(), pos.getY(), pos.getZ());
@@ -110,7 +132,7 @@ final class MeshView implements BlockAndTintGetter {
     @Nullable
     @Override
     public BlockEntity getBlockEntity(final BlockPos pos) {
-        return null;
+        return this.preview.getBlockEntity(pos);
     }
 
     @Override

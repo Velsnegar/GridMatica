@@ -8,6 +8,7 @@ import com.github.lunatrius.schematica.client.Placement;
 import com.github.lunatrius.schematica.config.ClientConfig;
 import com.github.lunatrius.schematica.schematic.BlockComparison;
 import com.github.lunatrius.schematica.schematic.CommandRemover;
+import com.github.lunatrius.schematica.schematic.EntityPlacement;
 import com.github.lunatrius.schematica.schematic.PrintRules;
 import com.github.lunatrius.schematica.schematic.ReplaceMode;
 import com.github.lunatrius.schematica.schematic.Schematic;
@@ -15,25 +16,19 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.DoubleTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Clearable;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -314,47 +309,15 @@ public final class CreativePaste {
         // Without new blocks this is a repeated print, which would only double the entities.
         if (this.placed > 0 && this.layerMode == LayerMode.ALL) {
             for (final CompoundTag original : this.schematic.getEntities()) {
-                // Monsters that happened to be there when the area was saved are not part of the building.
-                if (EntityType.by(original).filter(type -> type.getCategory() == MobCategory.MONSTER).isPresent()) {
+                if (EntityPlacement.isLeftOut(original)) {
                     continue;
                 }
                 try {
-                    addEntity(this.level, withoutCommands(original).copy(), this.origin);
+                    EntityPlacement.create(withoutCommands(original).copy(), this.level, this.origin).ifPresent(this.level::addFreshEntityWithPassengers);
                 } catch (final RuntimeException e) {
                     Schematica.LOGGER.error("Cannot add the entity {}", original.getString("id"), e);
                 }
             }
         }
-    }
-
-    private static void addEntity(final ServerLevel level, final CompoundTag tag, final BlockPos origin) {
-        final ListTag local = tag.getList("Pos", Tag.TAG_DOUBLE);
-        final double x = local.getDouble(0) + origin.getX();
-        final double y = local.getDouble(1) + origin.getY();
-        final double z = local.getDouble(2) + origin.getZ();
-        tag.remove("UUID");
-        tag.remove("Pos");
-        if (tag.contains("TileX")) {
-            BlockPos tile = BlockPos.containing(x, y, z);
-            if (tag.contains("facing")) {
-                // The centre of a painting with an even size is on the edge of the block that holds it.
-                final Vec3 side = Vec3.atLowerCornerOf(Direction.from2DDataValue(tag.getByte("facing")).getCounterClockWise().getNormal());
-                tile = BlockPos.containing(new Vec3(x, y - 0.25, z).subtract(side.scale(0.25)));
-            }
-            tag.putInt("TileX", tile.getX());
-            tag.putInt("TileY", tile.getY());
-            tag.putInt("TileZ", tile.getZ());
-            final ListTag pos = new ListTag();
-            pos.add(DoubleTag.valueOf(x));
-            pos.add(DoubleTag.valueOf(y));
-            pos.add(DoubleTag.valueOf(z));
-            tag.put("Pos", pos);
-        }
-        EntityType.create(tag, level).ifPresent(entity -> {
-            if (!tag.contains("TileX")) {
-                entity.moveTo(x, y, z, entity.getYRot(), entity.getXRot());
-            }
-            level.addFreshEntityWithPassengers(entity);
-        });
     }
 }

@@ -1,7 +1,6 @@
 package com.github.lunatrius.schematica.client.render;
 
 import com.github.lunatrius.schematica.Perf;
-import com.github.lunatrius.schematica.Schematica;
 import com.github.lunatrius.schematica.client.ClientSchematic;
 import com.github.lunatrius.schematica.client.Placement;
 import com.github.lunatrius.schematica.config.ClientConfig;
@@ -24,7 +23,9 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -68,10 +69,16 @@ public final class SchematicRenderer {
     private static boolean rebuild;
     @Nullable
     private static ClientLevel builtFor;
+    /** The world that the preview is in, as long as the schematic stays where it is. */
+    @Nullable
+    private static PreviewLevel preview;
+    private static PreviewEntities entities = new PreviewEntities();
     @Nullable
     private static Vec3 sortedFrom;
     private static double sortedRange;
     private static int pending;
+    /** Whether the player wants to see it, and is in the right dimension. */
+    private static boolean shown;
 
     private SchematicRenderer() {}
 
@@ -99,6 +106,8 @@ public final class SchematicRenderer {
         VISIBLE.clear();
         sortedFrom = null;
         builtFor = null;
+        preview = null;
+        entities = new PreviewEntities();
         rebuild = true;
         pending = 0;
         idle = true;
@@ -121,14 +130,18 @@ public final class SchematicRenderer {
     }
 
     public static void onResourcesReloaded() {
-        MeshBuild.forgetBrokenModels();
+        StandIns.forget();
+        PreviewEntities.forgetBroken();
         rebuild();
     }
 
     /** Brings all meshes up to date after the schematic moved. */
     public static void move() {
         final Placement placement = ClientSchematic.get();
-        if (placement != null) {
+        if (placement != null && preview != null) {
+            // The entities follow at once, the blocks as soon as their meshes are built.
+            preview = new PreviewLevel(builtFor, placement, preview);
+            entities = new PreviewEntities();
             SECTIONS.values().forEach(section -> section.move(placement.getOrigin()));
             sortedFrom = null;
         }
@@ -136,7 +149,8 @@ public final class SchematicRenderer {
 
     public static void showLayers() {
         final Placement placement = ClientSchematic.get();
-        if (placement != null) {
+        if (placement != null && preview != null) {
+            preview.showLayers(placement);
             SECTIONS.values().forEach(section -> section.showLayers(placement));
         }
     }
@@ -182,16 +196,20 @@ public final class SchematicRenderer {
             final long preparing = Perf.begin();
             prepare(event);
             Perf.PREPARE.end(preparing);
-            if (!VISIBLE.isEmpty()) {
+            if (isAnythingVisible()) {
                 final long drawing = Perf.begin();
                 withCamera(event, () -> drawSolid(event));
                 Perf.DRAW_SOLID.end(drawing);
             }
-        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !VISIBLE.isEmpty()) {
+        } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && isAnythingVisible()) {
             final long drawing = Perf.begin();
             withCamera(event, () -> drawTranslucent(event));
             Perf.DRAW_TRANSLUCENT.end(drawing);
         }
+    }
+
+    private static boolean isAnythingVisible() {
+        return shown && (!VISIBLE.isEmpty() || !entities.isEmpty());
     }
 
     private static void prepare(final RenderLevelStageEvent event) {
@@ -204,17 +222,22 @@ public final class SchematicRenderer {
                 rebuild = false;
                 idle = false;
                 builtFor = minecraft.level;
+                preview = new PreviewLevel(builtFor, placement, null);
                 createSections(placement);
             }
         }
         VISIBLE.clear();
         final long deadline = System.nanoTime() + NANOS_PER_FRAME;
         acceptFinished(minecraft.level, placement, deadline);
-        if (!here || !placement.isVisible()) {
+        shown = here && placement.isVisible();
+        if (!shown) {
             pending = 0;
             return;
         }
 
+        if (preview.createWanted(deadline)) {
+            entities.create(preview, deadline);
+        }
         sortSections(event.getCamera().getPosition());
         int unfinished = 0;
         for (final RenderSection section : IN_RANGE) {
@@ -266,7 +289,11 @@ public final class SchematicRenderer {
             return false;
         }
         final MeshBuild build = FREE.isEmpty() ? new MeshBuild() : FREE.pop();
-        build.prepare(section, level, placement);
+        if (!build.prepare(section, level, preview, placement, deadline)) {
+            build.reset();
+            FREE.push(build);
+            return false;
+        }
         section.blocksDirty = false;
         section.overlayDirty = false;
         section.building = true;
@@ -291,7 +318,7 @@ public final class SchematicRenderer {
             build.section.building = false;
             if (!build.section.closed && level != null && placement != null) {
                 final long begin = Perf.begin();
-                build.section.accept(build, level, placement);
+                build.section.accept(build);
                 Perf.MESH_UPLOAD.end(begin);
             }
             build.reset();
@@ -398,13 +425,18 @@ public final class SchematicRenderer {
         for (final RenderSection section : VISIBLE) {
             // The camera in the space where the block entities were created, in case the schematic has moved since.
             final Vec3 eye = camera.subtract(Vec3.atLowerCornerOf(section.origin.subtract(section.builtOrigin)));
-            section.blockEntities.removeIf(blockEntity -> !drawBlockEntity(blockEntity, eye, buffers, partialTick));
+            section.blockEntities.removeIf(blockEntity -> !drawBlockEntity(section, blockEntity, eye, buffers, partialTick));
+        }
+        final Placement placement = ClientSchematic.get();
+        if (placement != null && preview != null) {
+            entities.draw(placement, preview, camera, Vec3.ZERO, event.getFrustum(), buffers, partialTick);
         }
         buffers.endBatch();
     }
 
-    /** Returns false if the renderer failed, so that it is not tried again every frame. */
-    private static <E extends BlockEntity> boolean drawBlockEntity(final E blockEntity, final Vec3 camera, final MultiBufferSource buffers, final float partialTick) {
+    /** Returns false if the renderer failed or did nothing, so that it is not tried again every frame. */
+    private static <E extends BlockEntity> boolean drawBlockEntity(final RenderSection section, final E blockEntity, final Vec3 camera,
+            final MultiBufferSource.BufferSource buffers, final float partialTick) {
         final BlockEntityRenderer<E> renderer = Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(blockEntity);
         if (renderer == null || !renderer.shouldRender(blockEntity, camera)) {
             return true;
@@ -412,12 +444,43 @@ public final class SchematicRenderer {
         final BlockPos pos = blockEntity.getBlockPos();
         final PoseStack pose = new PoseStack();
         pose.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+        final BlockState state = blockEntity.getBlockState();
+        // What the player sees of all others is their model.
+        final boolean alone = state.getRenderShape() == RenderShape.ENTITYBLOCK_ANIMATED;
         try {
-            renderer.render(blockEntity, partialTick, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            return true;
-        } catch (final RuntimeException e) {
-            Schematica.LOGGER.error("Cannot preview {}", blockEntity.getBlockState(), e);
-            return false;
+            if (!alone || !StandIns.isUnsure(state)) {
+                renderer.render(blockEntity, partialTick, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                return true;
+            }
+            final boolean[] drawn = new boolean[1];
+            renderer.render(blockEntity, partialTick, pose, type -> {
+                drawn[0] = true;
+                return buffers.getBuffer(type);
+            }, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            if (!StandIns.watch(state, drawn[0])) {
+                return true;
+            }
+        } catch (final RuntimeException | LinkageError e) {
+            flushAfterFailure(buffers);
+            if (!StandIns.fallBack(state, "its renderer failed", e)) {
+                return false;
+            }
+        }
+        // All of its kind get a cube.
+        SECTIONS.values().stream().filter(other -> other.blockEntities.stream().anyMatch(one -> one.getBlockState() == state)).forEach(other -> other.blocksDirty = true);
+        section.blocksDirty = true;
+        return false;
+    }
+
+    /** A renderer that stopped in the middle of a vertex would otherwise take the next one that uses the same buffer with it. */
+    static void flushAfterFailure(final MultiBufferSource.BufferSource buffers) {
+        while (true) {
+            try {
+                buffers.endBatch();
+                return;
+            } catch (final IllegalStateException e) {
+                // The broken part is out of the way now.
+            }
         }
     }
 

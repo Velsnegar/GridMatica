@@ -19,14 +19,15 @@ import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -37,8 +38,6 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Builds the meshes of one section on another thread: {@link #prepare} on the client thread, then {@link #run} anywhere,
@@ -51,8 +50,6 @@ final class MeshBuild implements Runnable, AutoCloseable {
     /** One block of padding on every side, so that faces between equal blocks can be left out. */
     private static final int PADDED = SIZE + 2;
     private static final Direction[] SIDES = Direction.values();
-    /** Blocks whose models failed, so that they are tried and logged only once. */
-    private static final Set<Block> BROKEN = ConcurrentHashMap.newKeySet();
 
     private enum Difference {
         /** Purple: in the world, but the schematic has air. */
@@ -92,27 +89,58 @@ final class MeshBuild implements Runnable, AutoCloseable {
     final MeshData[] meshes = new MeshData[TYPES.length];
     @Nullable
     MeshData overlay;
-    final List<BlockPos> blockEntities = new ArrayList<>();
-    /** Something went wrong that must not be tried again and again. */
+    /** Those that have a renderer. */
+    final List<BlockEntity> blockEntities = new ArrayList<>();
+
+    /** Whether something was missing that will be there the next time. */
     private boolean incomplete;
 
-    static void forgetBrokenModels() {
-        BROKEN.clear();
-    }
-
-    void prepare(final RenderSection next, final ClientLevel level, final Placement placement) {
+    /** Returns false when there was not enough time to make all block entities. Those that were made stay for the next try. */
+    boolean prepare(final RenderSection next, final ClientLevel level, final PreviewLevel preview, final Placement placement, final long deadline) {
         this.section = next;
         this.origin = next.origin;
         this.withBlocks = next.blocksDirty;
         this.withOverlay = next.overlayDirty;
         this.incomplete = false;
-        this.view = new MeshView(level, placement, this.origin);
+        this.view = new MeshView(level, preview, placement, this.origin);
+        if (this.withBlocks && !findBlockEntities(preview, deadline)) {
+            return false;
+        }
         this.highlight = ClientConfig.HIGHLIGHT.get();
         this.highlightAir = ClientConfig.HIGHLIGHT_AIR.get();
         this.delta = ClientConfig.BLOCK_DELTA.get().floatValue();
         if (this.withOverlay && (this.highlight || this.highlightAir)) {
             copyWorld(level);
         }
+        return true;
+    }
+
+    private boolean findBlockEntities(final PreviewLevel preview, final long deadline) {
+        final int before = preview.countCreated();
+        final BlockEntityRenderDispatcher renderers = Minecraft.getInstance().getBlockEntityRenderDispatcher();
+        for (int y = 0; y < SIZE; y++) {
+            for (int z = 0; z < SIZE; z++) {
+                for (int x = 0; x < SIZE; x++) {
+                    if (!this.view.getBlockState(this.origin.getX() + x, this.origin.getY() + y, this.origin.getZ() + z).hasBlockEntity()) {
+                        continue;
+                    }
+                    final BlockEntity blockEntity = preview.getBlockEntity(this.origin.offset(x, y, z));
+                    if (blockEntity != null) {
+                        this.view.addModelData(blockEntity);
+                        if (renderers.getRenderer(blockEntity) != null) {
+                            this.blockEntities.add(blockEntity);
+                        } else {
+                            StandIns.checkWithoutRenderer(blockEntity);
+                        }
+                    }
+                    // What is there already takes no time, and all have to be found in one go.
+                    if (preview.countCreated() != before && System.nanoTime() > deadline) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
     }
 
     private void copyWorld(final ClientLevel level) {
@@ -167,7 +195,6 @@ final class MeshBuild implements Runnable, AutoCloseable {
         }
     }
 
-    /** Whether a colour was missing that is known the next time. */
     boolean isIncomplete() {
         return this.incomplete;
     }
@@ -176,6 +203,7 @@ final class MeshBuild implements Runnable, AutoCloseable {
         final BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
         final PoseStack pose = new PoseStack();
         final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        PreviewLevel.forgetMissed();
         ModelBlockRenderer.enableCaching();
         try {
             for (int y = 0; y < SIZE; y++) {
@@ -183,12 +211,8 @@ final class MeshBuild implements Runnable, AutoCloseable {
                     for (int x = 0; x < SIZE; x++) {
                         pos.set(this.origin.getX() + x, this.origin.getY() + y, this.origin.getZ() + z);
                         final BlockState state = this.view.getBlockState(pos);
-                        if (state.isAir() || BROKEN.contains(state.getBlock())) {
-                            continue;
-                        }
-                        buildBlock(dispatcher, pose, pos, state);
-                        if (state.hasBlockEntity()) {
-                            this.blockEntities.add(pos.immutable());
+                        if (!state.isAir()) {
+                            buildBlock(dispatcher, pose, pos, state);
                         }
                     }
                 }
@@ -208,7 +232,7 @@ final class MeshBuild implements Runnable, AutoCloseable {
                     this.builders[i] = null;
                 }
             }
-            this.incomplete = this.view.isIncomplete();
+            this.incomplete |= this.view.isIncomplete() || PreviewLevel.hasMissed();
         }
     }
 
@@ -226,9 +250,12 @@ final class MeshBuild implements Runnable, AutoCloseable {
                     dispatcher.renderLiquid(pos, this.view, new OffsetVertexConsumer(builder, x - (pos.getX() & 15), y - (pos.getY() & 15), z - (pos.getZ() & 15)), state, fluid);
                 }
             }
-            if (state.getRenderShape() == RenderShape.MODEL) {
+            if (StandIns.isNeeded(state)) {
+                StandIns.addCube(builder(RenderType.solid()), state, this.view, pos, x, y, z);
+            } else if (state.getRenderShape() == RenderShape.MODEL) {
                 final BakedModel model = dispatcher.getBlockModel(state);
-                final ModelData data = model.getModelData(this.view, pos, state, ModelData.EMPTY);
+                final ModelData data = model.getModelData(this.view, pos, state, this.view.getModelData(pos));
+
                 this.random.setSeed(state.getSeed(pos));
                 pose.translate(x, y, z);
                 for (final RenderType type : model.getRenderTypes(state, this.random, data)) {
@@ -238,14 +265,17 @@ final class MeshBuild implements Runnable, AutoCloseable {
                     }
                 }
             }
-        } catch (final RuntimeException e) {
-            // Models of other mods may expect a real world around them. Leave the block out instead of crashing.
-            BROKEN.add(state.getBlock());
-            Schematica.LOGGER.error("Cannot preview {}", state, e);
+        } catch (final RuntimeException | LinkageError e) {
+            // Models of other mods may expect a real world around them. The next try has a cube instead.
+            StandIns.need(state, "its model failed", e);
+            this.incomplete = true;
         } finally {
-            pose.popPose();
+            while (!pose.clear()) {
+                pose.popPose();
+            }
         }
     }
+
 
     /** Null for a kind that is never drawn. */
     @Nullable
@@ -364,6 +394,7 @@ final class MeshBuild implements Runnable, AutoCloseable {
             this.overlay = null;
         }
         this.blockEntities.clear();
+
         this.section = null;
         this.view = null;
     }

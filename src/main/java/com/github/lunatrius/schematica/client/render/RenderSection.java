@@ -1,16 +1,10 @@
 package com.github.lunatrius.schematica.client.render;
 
-import com.github.lunatrius.schematica.Schematica;
 import com.github.lunatrius.schematica.client.Placement;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import javax.annotation.Nullable;
@@ -92,7 +86,7 @@ final class RenderSection implements AutoCloseable {
     }
 
     /** Takes over what another thread has built. */
-    void accept(final MeshBuild build, final ClientLevel level, final Placement placement) {
+    void accept(final MeshBuild build) {
         if (build.withBlocks) {
             for (int i = 0; i < this.layers.length; i++) {
                 this.layers[i] = upload(this.layers[i], build.meshes[i]);
@@ -100,8 +94,7 @@ final class RenderSection implements AutoCloseable {
             }
             this.builtOrigin = build.origin;
             this.blockEntities.clear();
-            // Seen from the placement as it was then, in case it has moved since.
-            build.blockEntities.forEach(pos -> addBlockEntity(level, placement, pos, pos.subtract(build.origin).offset(this.local)));
+            this.blockEntities.addAll(build.blockEntities);
             this.blocksDirty |= build.isIncomplete();
         }
         if (build.withOverlay) {
@@ -110,22 +103,6 @@ final class RenderSection implements AutoCloseable {
         }
     }
 
-    private void addBlockEntity(final ClientLevel level, final Placement placement, final BlockPos pos, final BlockPos inSchematic) {
-        final BlockState state = placement.getSchematic().getBlockState(inSchematic);
-        try {
-            final CompoundTag tag = placement.getSchematic().getBlockEntities().get(inSchematic);
-            BlockEntity blockEntity = tag == null ? null : BlockEntity.loadStatic(pos, state, tag, level.registryAccess());
-            if (blockEntity == null && state.getBlock() instanceof EntityBlock block) {
-                blockEntity = block.newBlockEntity(pos, state);
-            }
-            if (blockEntity != null && Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(blockEntity) != null) {
-                blockEntity.setLevel(level);
-                this.blockEntities.add(blockEntity);
-            }
-        } catch (final RuntimeException e) {
-            Schematica.LOGGER.error("Cannot preview the block entity of {}", state, e);
-        }
-    }
 
     /** Into the buffer that is there already, if any. */
     @Nullable
