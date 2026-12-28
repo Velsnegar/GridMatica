@@ -27,7 +27,8 @@ dye, and right-click to read. It shows the recipes and keys as they are in your 
 In survival mode and on servers, a Printing Station builds the hologram by itself, like a 3D printer, even when you are away.
 
 - Join it with print cables to the chests with the materials. The Chests tab shows them.
-- It burns fuel for each block: first its own, then that of furnaces on its cables. A hot blaze burner of Create works as well.
+- It burns fuel for each block: first the liquid of its plugs, then the fuel of furnaces on its cables, and its own at last. A hot
+  blaze burner of Create works as well.
   As long as the player who started the print is in creative mode, it needs no fuel, but always the materials.
 - With Create installed, a Rotation Hitch replaces the fuel. Put its back against the station or a cable, and a shaft at its
   front. It needs medium speed (30 RPM by default), and more force with each upgrade: from 4 to 24 stress units for each RPM.
@@ -49,7 +50,26 @@ In survival mode and on servers, a Printing Station builds the hologram by itsel
 - A button changes the station, its cables and the frame between the industrial and the futuristic look.
 
 The Printing Wrench selects areas and moves the schematic. Sneak and right-click with it, or with a wrench of another mod, to
-take off a station, a cable or a hitch.
+take off a station, a cable, a hitch or a plug.
+
+### Liquid Plug
+
+Gives the station liquids out of the tanks of other mods, as fuel and as building material. Click the station with it: its back
+sticks to the station, and its mouth takes from a tank right in front of it or from a pipe. It has no tank of its own, only a
+buffer of 1000 mB for pipes. A station can have several, each with one liquid.
+
+- Water, lava and other liquids of the hologram come from the plug: 1000 mB for each source block, and nothing for flowing
+  liquid. If no plug has the liquid, the station uses buckets out of the chests as before.
+- Liquids burn after rotation and before everything else. They never change the speed. The data map
+  `gridmatica:central_fuels` (`data/gridmatica/data_maps/fluid/central_fuels.json`) says for how many ticks 1000 mB burn. Lava gives
+  as much as a lava bucket in a furnace.
+- Molten metals (`c:molten_*`) and everything of 1000 degrees or more burn as well: 20000 ticks x temperature / 1300, but
+  no more than `liquidFuelLimit`.
+- Gases do not burn. The fluid tag `gridmatica:fuel_blacklist` lists what is refused.
+- Look at the plug or click it to see what is in it, what it is good for, and if it is not, why.
+- Right-click with a wrench opens or closes its window, which shows the liquid.
+- Buckets fill and empty the buffer. What is in it stays in the plug when you take it off.
+- The server can switch off `liquidFuel` and `liquidMaterial`.
 
 ## Emerald Wand
 

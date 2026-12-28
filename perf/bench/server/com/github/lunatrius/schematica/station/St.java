@@ -12,7 +12,7 @@ public class St{
   public static void open(ServerPlayer p,StationBlockEntity s){p.openMenu(s,s.getBlockPos());}
   public static BlockState built(BlockState b){return StationRules.withoutExtras(PrintRules.target(b));}
   public static boolean done(BlockState want,BlockState is){return built(want)==is||StationRules.isDone(built(want),is)&&!StationRules.isBentRail(built(want),is);}
-  public static Map<Item,Integer> cost(Schematic s){var m=new HashMap<Item,Integer>();for(var p:BlockPos.betweenClosed(BlockPos.ZERO,new BlockPos(s.getSize()).offset(-1,-1,-1))){var b=s.getBlockState(p);if(!b.isAir())StationRules.cost(built(b),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()).forEach((i,n)->m.merge(i,n,Integer::sum));}return m;}
+  public static Map<Item,Integer> cost(Schematic s){var m=new HashMap<Item,Integer>();for(var p:BlockPos.betweenClosed(BlockPos.ZERO,new BlockPos(s.getSize()).offset(-1,-1,-1))){var b=s.getBlockState(p);if(!b.isAir())StationRules.cost(built(b),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),null).forEach((i,n)->m.merge(i,n,Integer::sum));}return m;}
   public static void heat(StationBlockEntity s,int n){try{var f=StationBlockEntity.class.getDeclaredField("heat");f.setAccessible(true);f.set(s,n);}catch(Exception e){throw new RuntimeException(e);}}
   public static String mode(StationBlockEntity s){return f(s,"mode")+" "+f(s,"protect");}
   public static void touch(ServerLevel l,BlockPos p){try{for(var x:Stations.class.getDeclaredMethods())if(x.getName().equals("networkChanged")){x.setAccessible(true);if(x.getParameterCount()==1)x.invoke(null,l);else x.invoke(null,l,p);}}catch(Exception e){throw new RuntimeException(e);}}

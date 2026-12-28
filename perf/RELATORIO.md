@@ -245,3 +245,34 @@ Com os valores padrão, a Montanha leva 28,9 h a 64 blocos/s e 38,5 dias a 2 blo
 - Novo teste unitário: `WorldCaptureTest`, da cópia do mundo ao salvar.
 - Novo banco de medições: `perf/bench`.
 - Repetidos na versão nova, sem falhas: testes unitários e suítes funcionais ERASE 30, NEW1 28, NEW2 43, NEW3 22, STATION 58, WET 14, ATTACK1 13, HITCH1 31, HITCH2 27, IRON 117, trocas 1802 e espelhamento 468.
+
+## Plugue de Líquidos (1.4.0)
+
+Comparação entre a 1.3.0 (`772c892`) e a 1.4.0. Servidor dedicado com o Create, 50 centrais a 64 blocos/s, 120 ticks por medida. Cada versão rodou uma vez, uma depois da outra, no mesmo PC da seção 2. Cenário `liquid` de `perf/bench/server` (`QB=liquid`).
+
+| Situação | Versão | Mod por tick (média / p95) | Tick inteiro (média) | Blocos/s por central |
+|---|---|---|---|---|
+| Carvão, 2ª rodada | 1.3.0 | 1,13 / 1,81 ms | 2,02 ms | 64,0 |
+| Carvão, 2ª rodada | 1.4.0 | 1,20 / 1,73 ms | 2,31 ms | 63,9 |
+| Lava pelos plugues, 2ª rodada | 1.4.0 | 1,25 / 1,98 ms | 2,30 ms | 64,1 |
+| Água com baldes | 1.3.0 | 1,54 / 2,21 ms | 3,34 ms | 64,0 |
+| Água com baldes | 1.4.0 | 1,52 / 2,04 ms | 2,81 ms | 64,3 |
+| Água pelos plugues | 1.4.0 | 1,52 / 2,17 ms | 2,58 ms | 64,0 |
+| 500 centrais paradas | 1.3.0 | 0,13 / 0,52 ms | 1,09 ms | |
+| 500 centrais paradas | 1.4.0 | 0,16 / 0,61 ms | 1,37 ms | |
+| 500 centrais paradas, um plugue com tanque em cada | 1.4.0 | 0,14 / 0,52 ms | 1,41 ms | |
+
+O servidor vazio já variou de 0,51 ms (1.3.0) para 1,13 ms (1.4.0) entre as duas execuções. Diferenças de décimos de milissegundo não significam nada. O tempo próprio dos plugues é de 3 a 8 µs por busca de líquido. Com 500 plugues parados são 46 µs por tick, somados.
+
+FPS com 200 centrais e 200 plugues na tela, janelas fechadas e abertas alternadas três vezes (média / 1% pior, da pior rodada):
+
+| Jogo | Fechadas | Abertas |
+|---|---|---|
+| Só com o Create | 1681 / 481 | 1392 / 444 |
+| Modpack completo, com Sodium e Iris, sem shader | 1063 / 282 | 973 / 229 |
+
+Quadro mais longo com janelas abertas: 38,6 ms, uma vez, na primeira rodada do modpack.
+
+Uma das seis aberturas do modpack completo parou na tela de erro: o Create avisou `Found unused register callbacks` ao registrar os blocos dele, e o Sodium caiu em seguida. A abertura seguinte, com os mesmos arquivos, funcionou. A causa não foi encontrada. O código do GridMatica ligado ao Create não mudou da 1.3.0 para a 1.4.0.
+
+Testes repetidos na 1.4.0, sem falhas: ERASE 30, NEW1 28, NEW2 43, NEW3 22, STATION 58, WET 14, ATTACK1 13, HITCH1 31, HITCH2 27, trocas 1802 e espelhamento 468. A suíte STATION falhava às vezes por um erro do próprio teste, que contava carvão deixado pelo teste anterior; corrigida.
