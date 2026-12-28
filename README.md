@@ -1,6 +1,6 @@
-# NeoMatica Server
+# GridMatica
 
-[NeoMatica](https://github.com/Velsnegar/NeoMatica) with a Printing Station: blocks and items that build schematics in survival
+The edition of [NeoMatica](https://github.com/Velsnegar/NeoMatica) with a Printing Station: blocks and items that build schematics in survival
 mode. **It has to be on the server and on every client.** To play on servers that do not have it, use NeoMatica itself, which
 adds no blocks or items. Install only one of the two.
 

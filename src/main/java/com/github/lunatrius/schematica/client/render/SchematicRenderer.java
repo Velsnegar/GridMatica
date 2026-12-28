@@ -47,7 +47,7 @@ public final class SchematicRenderer {
 
     private static ThreadPoolExecutor builders() {
         final ThreadPoolExecutor executor = new ThreadPoolExecutor(THREADS, THREADS, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
-            final Thread thread = new Thread(task, "NeoMatica preview");
+            final Thread thread = new Thread(task, "GridMatica preview");
             thread.setDaemon(true);
             thread.setPriority(Thread.NORM_PRIORITY - 1);
             return thread;

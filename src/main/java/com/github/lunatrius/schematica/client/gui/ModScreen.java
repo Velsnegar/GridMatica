@@ -138,7 +138,7 @@ public abstract class ModScreen extends Screen {
     public final void render(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         if (this.tab == null) {
-            graphics.drawString(this.font, "NeoMatica", this.x, barTop() + 4, Ui.DIM);
+            graphics.drawString(this.font, "GridMatica", this.x, barTop() + 4, Ui.DIM);
         } else if (this.placement == null) {
             graphics.drawString(this.font, Component.translatable("schematica.gui.noschematic"), this.x, barTop() + 4, Ui.DIM);
             if (this.tab.needsSchematic) {

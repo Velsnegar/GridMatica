@@ -1,6 +1,6 @@
 # Credits and notices
 
-NeoMatica is an **unofficial** port of Schematica to NeoForge 1.21.1. It is not
+GridMatica is an **unofficial** port of Schematica to NeoForge 1.21.1. It is not
 affiliated with or endorsed by the original author.
 
 - **Schematica** and **LunatriusCore**, Copyright (c) 2014-2016 Jadran "Lunatrius" Kotnik,

@@ -58,7 +58,7 @@ public final class StationContent {
     public static final List<DeferredItem<UpgradeItem>> UPGRADES;
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main",
-            () -> CreativeModeTab.builder().title(Component.literal("NeoMatica")).icon(StationContent::icon).displayItems((parameters, output) -> showItems(output)).build());
+            () -> CreativeModeTab.builder().title(Component.literal("GridMatica")).icon(StationContent::icon).displayItems((parameters, output) -> showItems(output)).build());
 
     static {
         final List<DeferredItem<UpgradeItem>> upgrades = new ArrayList<>();

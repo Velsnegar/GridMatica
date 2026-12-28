@@ -40,7 +40,7 @@ repositories {
 }
 
 base {
-    archivesName = 'neomatica-server'
+    archivesName = 'gridmatica'
 }
 
 jar {

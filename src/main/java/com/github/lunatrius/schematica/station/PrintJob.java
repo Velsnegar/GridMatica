@@ -32,7 +32,7 @@ import java.util.concurrent.Executors;
 final class PrintJob {
     /** Large schematics take much memory while they are prepared, so all of them wait in one line. */
     static final Executor PREPARER = Executors.newSingleThreadExecutor(task -> {
-        final Thread thread = new Thread(task, "NeoMatica prints");
+        final Thread thread = new Thread(task, "GridMatica prints");
         thread.setDaemon(true);
         return thread;
     });
