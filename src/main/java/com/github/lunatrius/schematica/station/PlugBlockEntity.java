@@ -29,10 +29,11 @@ import javax.annotation.Nullable;
 
 /**
  * Takes liquid for the station out of the tank in front of it. What comes through a pipe waits in a small buffer. Everything
- * goes through that buffer, so that no more is ever used than a tank has really given.
+ * goes through that buffer, so that no more is ever used than a tank has really given. It holds some buckets, because a pump
+ * brings a block of liquid much more slowly than the station can place it.
  */
 public class PlugBlockEntity extends BlockEntity {
-    public static final int CAPACITY = FluidType.BUCKET_VOLUME;
+    private static final int BUCKET = FluidType.BUCKET_VOLUME;
     /** Burnt at once, so that a tank does not have to tell its players about each block. The heat is kept. */
     private static final int BURNT_AT_ONCE = 100;
     private static final int VIEW_TICKS = 10;
@@ -83,6 +84,10 @@ public class PlugBlockEntity extends BlockEntity {
         return tank instanceof Input ? null : tank;
     }
 
+    private static int capacity() {
+        return ServerConfig.LIQUID_BUFFER.get();
+    }
+
     private static boolean isUseful(final FluidStack liquid) {
         return LiquidFuel.isMaterial(liquid) || LiquidFuel.ticks(liquid) > 0;
     }
@@ -90,7 +95,7 @@ public class PlugBlockEntity extends BlockEntity {
     private static boolean gives(final IFluidHandler tank, final FluidStack liquid) {
         // A cauldron gives all or nothing.
         return !tank.drain(liquid.copyWithAmount(BURNT_AT_ONCE), FluidAction.SIMULATE).isEmpty()
-                || !tank.drain(liquid.copyWithAmount(CAPACITY), FluidAction.SIMULATE).isEmpty();
+                || !tank.drain(liquid.copyWithAmount(BUCKET), FluidAction.SIMULATE).isEmpty();
     }
 
     /** The one liquid of this plug. The amount means nothing. Empty if the station can take nothing. */
@@ -123,8 +128,8 @@ public class PlugBlockEntity extends BlockEntity {
             return;
         }
         FluidStack got = tank.drain(liquid.copyWithAmount(missing), FluidAction.EXECUTE);
-        if (got.isEmpty() && this.buffer.isEmpty() && missing < CAPACITY) {
-            got = tank.drain(liquid.copyWithAmount(CAPACITY), FluidAction.EXECUTE);
+        if (got.isEmpty() && this.buffer.isEmpty() && missing < BUCKET) {
+            got = tank.drain(liquid.copyWithAmount(BUCKET), FluidAction.EXECUTE);
         }
         if (got.isEmpty()) {
             return;
@@ -164,7 +169,7 @@ public class PlugBlockEntity extends BlockEntity {
         final int ticks = LiquidFuel.ticks(liquid);
         long burnt = 0;
         if (ticks > 0) {
-            final int wanted = (int) Mth.clamp(ticksWanted * 1000L / ticks + 1, BURNT_AT_ONCE, CAPACITY);
+            final int wanted = (int) Mth.clamp(ticksWanted * 1000L / ticks + 1, BURNT_AT_ONCE, BUCKET);
             load(liquid, wanted);
             final int used = Math.min(wanted, this.buffer.getAmount());
             burnt = (long) used * ticks;
@@ -177,7 +182,7 @@ public class PlugBlockEntity extends BlockEntity {
     /** Whether it has enough of that liquid for a block. */
     boolean hasBlockOf(final Fluid fluid) {
         final FluidStack liquid = liquid();
-        return isLiquid(liquid, fluid) && available(liquid, CAPACITY) >= CAPACITY;
+        return isLiquid(liquid, fluid) && available(liquid, BUCKET) >= BUCKET;
     }
 
     /** Whether it is there for that liquid, even if there is too little of it now. */
@@ -191,12 +196,12 @@ public class PlugBlockEntity extends BlockEntity {
 
     /** Takes the liquid for one block into the buffer. Nothing is lost if the block cannot be placed after all. */
     boolean prepareBlock() {
-        load(liquid().copy(), CAPACITY);
-        return this.buffer.getAmount() >= CAPACITY;
+        load(liquid().copy(), BUCKET);
+        return this.buffer.getAmount() >= BUCKET;
     }
 
     void useBlock() {
-        use(CAPACITY);
+        use(BUCKET);
     }
 
     /** For the list of materials: the bucket with that liquid, and how many there are. */
@@ -262,7 +267,7 @@ public class PlugBlockEntity extends BlockEntity {
         final int ticks = LiquidFuel.ticks(liquid);
         final PlugView.Problem problem = !fixed ? PlugView.Problem.NO_STATION : locked ? PlugView.Problem.LOCKED : ticks > 0 ? PlugView.Problem.NONE
                 : !ServerConfig.LIQUID_FUEL.get() ? PlugView.Problem.DISABLED : LiquidFuel.isBlocked(liquid) ? PlugView.Problem.BLOCKED : PlugView.Problem.COLD;
-        long capacity = tank == null || turnedAway || !this.buffer.isEmpty() && !holds(tank, liquid) ? CAPACITY : 0;
+        long capacity = tank == null || turnedAway || !this.buffer.isEmpty() && !holds(tank, liquid) ? capacity() : 0;
         for (int i = 0; tank != null && capacity == 0 && i < Math.min(MAX_TANKS, tank.getTanks()); i++) {
             capacity = FluidStack.isSameFluidSameComponents(tank.getFluidInTank(i), liquid) ? tank.getTankCapacity(i) : 0;
         }
@@ -293,7 +298,7 @@ public class PlugBlockEntity extends BlockEntity {
 
         @Override
         public int getTankCapacity(final int tank) {
-            return CAPACITY;
+            return capacity();
         }
 
         @Override
@@ -308,11 +313,11 @@ public class PlugBlockEntity extends BlockEntity {
                 return 0;
             }
             if (!isUseful(resource)) {
-                PlugBlockEntity.this.refused = resource.copyWithAmount(Math.min(CAPACITY, resource.getAmount()));
+                PlugBlockEntity.this.refused = resource.copyWithAmount(Math.min(BUCKET, resource.getAmount()));
                 PlugBlockEntity.this.refusedAt = PlugBlockEntity.this.level.getGameTime();
                 return 0;
             }
-            final int filled = Math.max(0, Math.min(resource.getAmount(), CAPACITY - buffer.getAmount()));
+            final int filled = Math.max(0, Math.min(resource.getAmount(), capacity() - buffer.getAmount()));
             if (filled > 0 && action.execute()) {
                 PlugBlockEntity.this.buffer = resource.copyWithAmount(buffer.getAmount() + filled);
                 setChanged();

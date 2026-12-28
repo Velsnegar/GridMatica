@@ -29,6 +29,9 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue LIQUID_MATERIAL = BUILDER
             .comment("Liquid plugs give the station the water, lava and other liquids of a schematic, 1000 mB for each block.")
             .translation(LANG + "liquidMaterial").define("liquidMaterial", true);
+    public static final ModConfigSpec.IntValue LIQUID_BUFFER = BUILDER
+            .comment("How much a liquid plug keeps of what comes through a pipe, in mB. The more, the longer the station prints at full speed before it has to wait for the pump.")
+            .translation(LANG + "liquidBuffer").defineInRange("liquidBuffer", 16000, 1000, 1_000_000);
     public static final ModConfigSpec.IntValue LIQUID_FUEL_LIMIT = BUILDER
             .comment("The most that 1000 mB of a molten metal or another hot liquid give, in ticks of a furnace. The hotter, the more: a liquid like lava gives 20000. This does not change the data map.")
             .translation(LANG + "liquidFuelLimit").defineInRange("liquidFuelLimit", 30000, 1, 1_000_000);

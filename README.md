@@ -55,8 +55,9 @@ take off a station, a cable, a hitch or a plug.
 ### Liquid Plug
 
 Gives the station liquids out of the tanks of other mods, as fuel and as building material. Click the station with it: its back
-sticks to the station, and its mouth takes from a tank right in front of it or from a pipe. It has no tank of its own, only a
-buffer of 1000 mB for pipes. A station can have several, each with one liquid.
+sticks to the station, and its mouth takes from a tank right in front of it or from a pipe. A tank is fastest. What comes through
+a pipe waits in a buffer of 16 buckets (`liquidBuffer`), which fills up while the station places other blocks. A station can have
+several plugs, each with one liquid.
 
 - Water, lava and other liquids of the hologram come from the plug: 1000 mB for each source block, and nothing for flowing
   liquid. If no plug has the liquid, the station uses buckets out of the chests as before.

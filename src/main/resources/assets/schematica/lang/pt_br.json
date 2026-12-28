@@ -581,7 +581,10 @@
   "schematica.guide.liquid.intro": "O Plugue de Líquidos tira lava, água ou diesel de um tanque e entrega para a Central.",
   "schematica.guide.liquid.1": "Faça o plugue, igual ao desenho.",
   "schematica.guide.liquid.2": "Clique na Central com ele na mão. Ele gruda nela.",
-  "schematica.guide.liquid.3": "Encoste um tanque na boca do plugue, ou ligue um cano.",
+  "schematica.guide.liquid.3": "Encoste um tanque na boca. Um cano serve, mas é mais lento.",
   "schematica.guide.liquid.4": "Lava serve de combustível e de bloco. Água só serve de bloco.",
-  "schematica.guide.liquid.5": "Clique nele com a Chave. Abre uma janela para ver o líquido!"
+  "schematica.guide.liquid.5": "Clique nele com a Chave. Abre uma janela para ver o líquido!",
+  "schematica.station.status.no_material.detail.liquid": "Espera líquido do plugue, ou nos baús: %s (para %s)",
+  "schematica.config.liquidBuffer": "Reserva do plugue",
+  "schematica.config.liquidBuffer.tooltip": "Quanto o Plugue de Líquidos guarda do que chega pelo cano, em mB. Quanto mais, mais blocos a Central imprime sem esperar a bomba."
 }

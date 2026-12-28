@@ -581,7 +581,10 @@
   "schematica.guide.liquid.intro": "The Liquid Plug takes lava, water or diesel out of a tank and gives it to the station.",
   "schematica.guide.liquid.1": "Make the plug as in the picture.",
   "schematica.guide.liquid.2": "Click the station with it in your hand. It sticks to it.",
-  "schematica.guide.liquid.3": "Put a tank at the mouth of the plug, or connect a pipe.",
+  "schematica.guide.liquid.3": "Put a tank at the mouth: that is fastest! A pipe works too.",
   "schematica.guide.liquid.4": "Lava is fuel and also a block. Water is only a block.",
-  "schematica.guide.liquid.5": "Click it with the wrench. A window opens and shows the liquid!"
+  "schematica.guide.liquid.5": "Click it with the wrench. A window opens and shows the liquid!",
+  "schematica.station.status.no_material.detail.liquid": "Waits for liquid from the plug, or in the chests: %s (for %s)",
+  "schematica.config.liquidBuffer": "Buffer of the plug",
+  "schematica.config.liquidBuffer.tooltip": "How much a Liquid Plug keeps of what comes through a pipe, in mB. The more, the more blocks the station prints without waiting for the pump."
 }

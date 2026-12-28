@@ -91,7 +91,7 @@ public final class PrintEstimate {
     }
 
     private boolean isIgnored(final BlockState state) {
-        return this.ignored.computeIfAbsent(state, key -> PrintRules.cost(key).keySet().stream()
+        return this.ignored.computeIfAbsent(state, key -> PrintRules.items(key).keySet().stream()
                 .anyMatch(item -> this.placement.getMaterials().has(Materials.Mark.IGNORED, item)));
     }
 }

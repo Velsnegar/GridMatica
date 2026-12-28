@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.fml.loading.FMLPaths;
@@ -93,7 +94,7 @@ public final class Materials implements MaterialView {
     /** On any thread. */
     static Map<Item, Integer> count(final Schematic schematic) {
         final Map<Item, Integer> items = new HashMap<>();
-        schematic.countStates().forEach((state, amount) -> PrintRules.cost(state).forEach((item, count) -> items.merge(item, count * amount, Integer::sum)));
+        schematic.countStates().forEach((state, amount) -> PrintRules.materials(state).forEach((item, count) -> items.merge(item, count * amount, Integer::sum)));
         return items;
     }
 
@@ -158,6 +159,9 @@ public final class Materials implements MaterialView {
     }
 
     private static boolean isPlaced(final BlockState expected, final BlockState actual) {
+        if (expected.getBlock() instanceof LiquidBlock) {
+            return actual.getFluidState().isSource() && actual.getFluidState().is(expected.getFluidState().getType());
+        }
         return expected == actual || PrintRules.distance(PrintRules.target(expected), actual) == 0;
     }
 
@@ -208,7 +212,7 @@ public final class Materials implements MaterialView {
             }
         }
         final Map<Item, Integer> items = new HashMap<>();
-        this.counting.forEach((state, amount) -> PrintRules.cost(state).forEach((item, count) -> items.merge(item, count * amount[0], Integer::sum)));
+        this.counting.forEach((state, amount) -> PrintRules.materials(state).forEach((item, count) -> items.merge(item, count * amount[0], Integer::sum)));
         this.placed = items;
         this.counting = null;
         return true;

@@ -105,11 +105,7 @@ public final class StationRules {
 
     /** The block itself, without the water in it. */
     static Map<Item, Integer> cost(final BlockState state) {
-        if (state.getBlock() instanceof LiquidBlock) {
-            final Item bucket = state.getFluidState().getType().getBucket();
-            return bucket == Items.AIR ? Map.of() : Map.of(bucket, 1);
-        }
-        return PrintRules.cost(state);
+        return PrintRules.items(state);
     }
 
     /** The empty bucket. */

@@ -238,7 +238,7 @@ public final class CreativePaste {
         final BlockState current = this.level.getBlockState(pos);
         final ReplaceMode.Decision decision = this.mode.decide(this.level, pos, expected, current, this.protect);
         if (decision == ReplaceMode.Decision.NOTHING
-                || this.skipped.computeIfAbsent(expected, state -> PrintRules.cost(state).keySet().stream().anyMatch(this.ignored::contains))) {
+                || this.skipped.computeIfAbsent(expected, state -> PrintRules.items(state).keySet().stream().anyMatch(this.ignored::contains))) {
             return;
         }
         if (decision == ReplaceMode.Decision.BLOCKED) {

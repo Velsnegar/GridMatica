@@ -48,12 +48,14 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -70,6 +72,8 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
     private static final int RESCAN_TICKS = 20;
     /** How long to wait before looking again whether a problem is solved. */
     private static final int RETRY_TICKS = 10;
+    /** A pump fills up a bucket in less than that. */
+    private static final int LIQUID_RETRY_TICKS = 2;
     /** Large networks are looked at less often. Changes beside a cable are noticed at once anyway. */
     private static final int CABLES_PER_RESCAN_TICK = 64;
     /** So many cables are checked for their look and their ends each time. */
@@ -176,8 +180,12 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         return this.network.chests();
     }
 
+    /** What is in the chests, and a bucket for every 1000 mB that its plugs can give. */
     public Map<Item, Integer> countItems() {
-        return this.network.countItems(level());
+        final Map<Item, Integer> items = new HashMap<>(this.network.countItems(level()));
+        plugs().map(PlugBlockEntity::material).filter(liquid -> liquid.getFluid().getBucket() != Items.AIR && liquid.getAmount() >= FluidType.BUCKET_VOLUME)
+                .forEach(liquid -> items.merge(liquid.getFluid().getBucket(), liquid.getAmount() / FluidType.BUCKET_VOLUME, Integer::sum));
+        return items;
     }
 
     boolean hasJob() {
@@ -466,7 +474,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         if (problem == StationStatus.NOT_LOADED) {
             return ++this.waitingForChunk < LOADING_TICKS ? working : problem;
         }
-        this.retryAt = this.ticks + RETRY_TICKS;
+        this.retryAt = this.ticks + (problem == StationStatus.NO_MATERIAL && isLiquidComing() ? LIQUID_RETRY_TICKS : RETRY_TICKS);
         return problem;
     }
 
@@ -795,6 +803,12 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
                 .filter(entity -> entity instanceof PlugBlockEntity plug && plug.isOn(this.worldPosition)).map(PlugBlockEntity.class::cast);
     }
 
+    /** Whether it only waits until a plug has enough of the liquid again. */
+    private boolean isLiquidComing() {
+        final Fluid liquid = StationRules.liquidIn(this.missing);
+        return this.missing == StationContent.PLUG_ITEM.get() || liquid != null && plugs().anyMatch(plug -> plug.isFor(liquid));
+    }
+
     /** One that has enough of the liquid for a block. */
     @Nullable
     private PlugBlockEntity plugWith(@Nullable final Fluid liquid) {
@@ -1088,10 +1102,6 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
 
     StationNetwork.Materials describeMaterials(final int containerId) {
         final Map<Item, Integer> available = countItems();
-        if (this.materials != null) {
-            plugs().map(PlugBlockEntity::material).filter(liquid -> liquid.getFluid().getBucket() != Items.AIR)
-                    .forEach(liquid -> available.merge(liquid.getFluid().getBucket(), liquid.getAmount() / PlugBlockEntity.CAPACITY, Integer::sum));
-        }
         final Map<Item, Integer> needed = this.materials == null ? available : this.materials.get();
         return new StationNetwork.Materials(containerId, needed.keySet().stream().limit(MAX_MATERIALS)
                 .map(item -> new StationNetwork.Material(item, this.materials == null ? 0 : needed.get(item), available.getOrDefault(item, 0))).toList());

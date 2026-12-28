@@ -276,3 +276,14 @@ Quadro mais longo com janelas abertas: 38,6 ms, uma vez, na primeira rodada do m
 Uma das seis aberturas do modpack completo parou na tela de erro: o Create avisou `Found unused register callbacks` ao registrar os blocos dele, e o Sodium caiu em seguida. A abertura seguinte, com os mesmos arquivos, funcionou. A causa não foi encontrada. O código do GridMatica ligado ao Create não mudou da 1.3.0 para a 1.4.0.
 
 Testes repetidos na 1.4.0, sem falhas: ERASE 30, NEW1 28, NEW2 43, NEW3 22, STATION 58, WET 14, ATTACK1 13, HITCH1 31, HITCH2 27, trocas 1802 e espelhamento 468. A suíte STATION falhava às vezes por um erro do próprio teste, que contava carvão deixado pelo teste anterior; corrigida.
+
+### Reserva do plugue (1.4.1)
+
+24 blocos de líquido com uma bomba do Create, com a reserva do plugue cheia no início. Uma medida para cada caso; a coluna de 1.000 mB é o tamanho antigo, já com a espera nova de 2 ticks.
+
+| Líquido e bomba | Reserva de 1.000 mB | Reserva de 16.000 mB |
+|---|---|---|
+| Água, 256 RPM | 230 ticks | 42 ticks |
+| Lava, 128 RPM | 368 ticks | 125 ticks |
+
+Cada bloco colocado pela Central gastou 1.000 mB em todos os casos. Vazia a reserva, vale a vazão da bomba: metade das RPM em mB por tick, ou 128 mB por tick a 256 RPM.

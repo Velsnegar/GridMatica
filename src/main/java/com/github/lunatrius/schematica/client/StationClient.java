@@ -86,7 +86,7 @@ public final class StationClient {
         CompletableFuture.supplyAsync(() -> {
             try {
                 return PrintData.encode(schematic, (pos, state) -> layerMode.shows(pos.getY(), layer)
-                        && PrintRules.cost(state).keySet().stream().noneMatch(ignored::contains));
+                        && PrintRules.items(state).keySet().stream().noneMatch(ignored::contains));
             } catch (final IOException e) {
                 throw new UncheckedIOException(e);
             }

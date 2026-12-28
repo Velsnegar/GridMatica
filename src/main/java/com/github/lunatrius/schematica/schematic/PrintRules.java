@@ -28,10 +28,13 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,6 +55,7 @@ public final class PrintRules {
     private static final List<IntegerProperty> AMOUNTS = List.of(BlockStateProperties.CANDLES, BlockStateProperties.LAYERS,
             BlockStateProperties.PICKLES, BlockStateProperties.EGGS, BlockStateProperties.FLOWER_AMOUNT);
     private static final Map<BlockState, Map<Item, Integer>> COSTS = new ConcurrentHashMap<>();
+    private static final Map<BlockState, Map<Item, Integer>> MATERIALS = new ConcurrentHashMap<>();
     private static final Map<BlockState, Boolean> ALONE = new ConcurrentHashMap<>();
 
     private PrintRules() {}
@@ -61,7 +65,38 @@ public final class PrintRules {
         return state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH) ? Blocks.DIRT.defaultBlockState() : state;
     }
 
-    /** The items used up, or nothing for blocks that have no item or that come with another block. */
+    /**
+     * What has to be there to build the block: its items, and a bucket for liquid and for the water in it. The bucket stands for
+     * liquid out of a plug as well.
+     */
+    public static Map<Item, Integer> materials(final BlockState state) {
+        return MATERIALS.computeIfAbsent(state, PrintRules::computeMaterials);
+    }
+
+    private static Map<Item, Integer> computeMaterials(final BlockState state) {
+        final FluidState fluid = state.getFluidState();
+        if (state.getBlock() instanceof LiquidBlock) {
+            return fluid.isSource() ? items(state) : Map.of(); // the rest flows by itself
+        }
+        final Map<Item, Integer> cost = cost(state);
+        if (cost.isEmpty() || !fluid.isSource() || !fluid.is(Fluids.WATER)) {
+            return cost;
+        }
+        final Map<Item, Integer> withWater = new HashMap<>(cost);
+        withWater.merge(Items.WATER_BUCKET, 1, Integer::sum);
+        return withWater;
+    }
+
+    /** The items that a player crosses out to leave out this block. For all liquid, also flowing, that is its bucket. */
+    public static Map<Item, Integer> items(final BlockState state) {
+        if (state.getBlock() instanceof LiquidBlock) {
+            final Item bucket = state.getFluidState().getType().getBucket();
+            return bucket == Items.AIR ? Map.of() : Map.of(bucket, 1);
+        }
+        return cost(state);
+    }
+
+    /** The items used up, or nothing for liquids, for blocks that have no item and for those that come with another block. */
     public static Map<Item, Integer> cost(final BlockState original) {
         return COSTS.computeIfAbsent(original, PrintRules::computeCost);
     }

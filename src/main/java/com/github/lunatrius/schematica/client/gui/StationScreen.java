@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -318,7 +319,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
             case PRINTING, CLEARING, LOADING, PAUSED -> status.skipped() == 0 ? Component.literal(status.name())
                     : Component.translatable("schematica.station.skipped", status.name(), status.skipped());
             case NO_FUEL -> Component.translatable(status.drive() == Drive.State.NONE ? key : key + ".drive");
-            case NO_MATERIAL -> Component.translatable(key, status.item().getDescription(), at);
+            case NO_MATERIAL -> Component.translatable(status.plugs() > 0 && status.item() instanceof BucketItem ? key + ".liquid" : key, status.item().getDescription(), at);
             default -> Component.translatable(key, at);
         };
     }
