@@ -263,6 +263,11 @@ final class CreateBlocks extends ModdedBlocks {
 
     @Override
     public void finishBelt(final ServerLevel level, final BlockPos pos, final BlockState belt, @Nullable final CompoundTag original) {
+        if (belt.getValue(BeltBlock.PART) == BeltPart.START) {
+            // Create would do this in the next tick. Until then the parts do not belong together, and a wheel that
+            // starts to turn in between can break them.
+            BeltBlock.initBelt(level, pos);
+        }
         if (!(level.getBlockEntity(pos) instanceof BeltBlockEntity blockEntity)) {
             return;
         }

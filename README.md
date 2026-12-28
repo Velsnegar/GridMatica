@@ -50,9 +50,8 @@ take off a station, a cable or a hitch.
 
 Exchanges blocks in the world for another block. Made from an emerald and two sticks, placed diagonally.
 
-- Sneak and left-click a block to choose it, or sneak and right-click to choose from a list with a search field. B opens the
-  list as well.
-- While flying in creative mode, sneak and right-click holds you in place in the air. Do it again to let go.
+- Sneak and left-click a block to choose it, or sneak and right-click to choose from a list with a search field.
+- While you fly with the wand in your hand, the sneak key does not bring you down.
 - Right-click a block to exchange it, and the connected blocks of the same kind, in an area of up to 9 x 9. A green outline
   shows which. In survival mode the area is at most 5 x 5 (`wandArea`). Page Up and Page Down change it, and Z takes the last
   exchange back. The keys can be changed.

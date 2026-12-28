@@ -32,6 +32,8 @@ import java.util.Locale;
 public class LoadScreen extends ModScreen {
     private record FileInfo(Path path, String label, boolean isDirectory, long bytes) {}
 
+    private static final int RELOAD_WIDTH = 80;
+
     private final Path root = ClientConfig.getSchematicDirectory();
     private Path directory = this.root;
     private List<FileInfo> files = List.of();
@@ -52,18 +54,35 @@ public class LoadScreen extends ModScreen {
         this.search.setResponder(value -> this.list.fill());
         final FileList before = this.list;
         this.list = addRenderableWidget(new FileList(this.x, this.y + 32, this.w, this.h - 32 - 25));
-        final int width = (this.w - GAP) / 2;
+        final int width = (this.w - RELOAD_WIDTH - 2 * GAP) / 2;
         addRenderableWidget(new UiButton(this.x, bottom() - 20, width, 20, Component.translatable("schematica.gui.openFolder"),
                 () -> Util.getPlatform().openPath(this.directory)));
+        addRenderableWidget(new UiButton(this.x + width + GAP, bottom() - 20, this.w - 2 * (width + GAP), 20, Component.translatable("schematica.gui.reload"), this::reload));
         this.loadButton = addRenderableWidget(new UiButton(this.x + this.w - width, bottom() - 20, width, 20, Component.translatable("schematica.gui.load"),
                 () -> activate(this.list.getSelected())).fill(Ui.GO));
         if (before == null) {
             read();
         } else {
             this.list.fill();
-            this.list.setScrollAmount(before.getScrollAmount());
-            final FileInfo selected = before.getSelected() == null ? null : before.getSelected().file;
-            this.list.children().stream().filter(entry -> entry.file == selected).findFirst().ifPresent(this.list::setSelected);
+            restore(before.getSelected(), before.getScrollAmount());
+        }
+    }
+
+    /** Looks into the folder again. What is chosen there stays so. */
+    private void reload() {
+        while (!this.directory.equals(this.root) && !Files.isDirectory(this.directory)) {
+            this.directory = this.directory.getParent(); // deleted in the meantime
+        }
+        final FileEntry selected = this.list.getSelected();
+        final double scroll = this.list.getScrollAmount();
+        read();
+        restore(selected, scroll);
+    }
+
+    private void restore(@Nullable final FileEntry selected, final double scroll) {
+        this.list.setScrollAmount(scroll);
+        if (selected != null) {
+            this.list.children().stream().filter(entry -> entry.file.path.equals(selected.file.path)).findFirst().ifPresent(this.list::setSelected);
         }
     }
 

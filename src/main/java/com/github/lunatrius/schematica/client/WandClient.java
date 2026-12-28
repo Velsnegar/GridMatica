@@ -14,7 +14,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -68,10 +67,6 @@ public final class WandClient {
     private static int blocks;
     /** Since a block was picked, until the button is up again: the block must not break when only the other key is let go. */
     private static boolean picking;
-    /** Since the player was held in the air or let go, until the button is up again. */
-    private static boolean locking;
-    /** Whether the player hangs in the air, no matter which keys are down. */
-    private static boolean locked;
 
     private WandClient() {}
 
@@ -91,24 +86,14 @@ public final class WandClient {
             event.setCanceled(true);
             return;
         }
-        if (event.isUseItem() && locking) {
-            event.setSwingHand(false);
-            event.setCanceled(true);
-            return;
-        }
         final Minecraft minecraft = Minecraft.getInstance();
         final ItemStack wand = wand();
-        // Not what the player does: that ignores the key while hanging in the air.
+        // Not only what the player does: while flying that ignores the key.
         if (wand.isEmpty() || !minecraft.options.keyShift.isDown() && !minecraft.player.isShiftKeyDown()) {
             return;
         }
         if (event.isUseItem() && event.getHand() == InteractionHand.MAIN_HAND) {
-            if (locked || mayLock(minecraft.player) && !minecraft.player.onGround()) {
-                locking = true;
-                lock(minecraft.player, !locked);
-            } else {
-                openList(minecraft.player, wand);
-            }
+            minecraft.setScreen(new WandScreen(minecraft.player, WandItem.getBlock(wand)));
         } else if (event.isAttack() && aim() != null) {
             picking = true;
             final Block block = Block.byItem(minecraft.level.getBlockState(aim().getBlockPos()).getBlock().asItem());
@@ -125,38 +110,11 @@ public final class WandClient {
         event.setCanceled(true);
     }
 
-    private static void openList(final LocalPlayer player, final ItemStack wand) {
-        Minecraft.getInstance().setScreen(new WandScreen(player, WandItem.getBlock(wand)));
-    }
-
-    private static boolean mayLock(final LocalPlayer player) {
-        return player.isCreative() && player.getAbilities().mayfly && !player.isPassenger();
-    }
-
-    private static void lock(final LocalPlayer player, final boolean lock) {
-        locked = lock;
-        if (lock && !player.getAbilities().flying) {
-            player.getAbilities().flying = true;
-            player.onUpdateAbilities();
-        }
-        tell(Component.translatable(lock ? "schematica.wand.locked" : "schematica.wand.unlocked").withStyle(ChatFormatting.AQUA));
-    }
-
-    /** While the player is locked, none of the keys moves them, so shift can be used for the wand without going down. */
+    /** Shift is for the wand, so it does not bring down a player who flies with it. */
     static void onMovementInput(final MovementInputUpdateEvent event) {
-        if (!locked) {
-            return;
+        if (event.getEntity().getAbilities().flying && !wand().isEmpty()) {
+            event.getInput().shiftKeyDown = false;
         }
-        final Input input = event.getInput();
-        input.leftImpulse = 0;
-        input.forwardImpulse = 0;
-        input.up = false;
-        input.down = false;
-        input.left = false;
-        input.right = false;
-        input.jumping = false;
-        input.shiftKeyDown = false;
-        event.getEntity().setDeltaMovement(Vec3.ZERO);
     }
 
     private static void tell(final Component message) {
@@ -172,7 +130,6 @@ public final class WandClient {
     static void onTick() {
         final Minecraft minecraft = Minecraft.getInstance();
         picking &= minecraft.options.keyAttack.isDown();
-        locking &= minecraft.options.keyUse.isDown();
         final ItemStack wand = wand();
         int change = 0;
         while (KeyBindings.WAND_GROW.consumeClick()) {
@@ -185,17 +142,9 @@ public final class WandClient {
         while (KeyBindings.WAND_UNDO.consumeClick()) {
             undo = true;
         }
-        boolean list = false;
-        while (KeyBindings.WAND_LIST.consumeClick()) {
-            list = true;
-        }
         if (wand.isEmpty()) {
             clear();
             return;
-        }
-        locked &= mayLock(minecraft.player) && minecraft.player.getAbilities().flying;
-        if (list && minecraft.screen == null) {
-            openList(minecraft.player, wand);
         }
         final int size = WandItem.getSize(wand, minecraft.player);
         final int newSize = Math.min(WandItem.validSize(size + change), WandItem.maxSize(minecraft.player));
@@ -218,7 +167,6 @@ public final class WandClient {
     }
 
     static void clear() {
-        locked = false;
         forgetTarget();
     }
 
@@ -335,13 +283,7 @@ public final class WandClient {
                 lines.add(Component.translatable("schematica.wand.lost").withStyle(ChatFormatting.RED));
             }
         }
-        if (locked) {
-            lines.add(Component.translatable("schematica.wand.hanging").withStyle(ChatFormatting.AQUA));
-        }
         lines.add(Component.translatable("schematica.wand.hint.pick").withStyle(ChatFormatting.GRAY));
-        if (mayLock(minecraft.player)) {
-            lines.add(Component.translatable("schematica.wand.hint.lock", KeyBindings.WAND_LIST.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
-        }
         lines.add(Component.translatable("schematica.wand.hint.keys", KeyBindings.WAND_GROW.getTranslatedKeyMessage(), KeyBindings.WAND_SHRINK.getTranslatedKeyMessage(),
                 KeyBindings.WAND_UNDO.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
 
