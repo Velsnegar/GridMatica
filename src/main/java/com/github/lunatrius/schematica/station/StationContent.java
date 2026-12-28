@@ -22,17 +22,21 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +56,9 @@ public final class StationContent {
                     .lightLevel(state -> state.getValue(StationBlock.LIGHT) == Light.OFF ? 0 : 7));
     public static final DeferredBlock<CableBlock> CABLE = BLOCKS.registerBlock("print_cable", CableBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.5F).sound(SoundType.COPPER).noOcclusion());
+    public static final DeferredBlock<PlugBlock> PLUG = BLOCKS.registerBlock("liquid_plug", PlugBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5F).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((state, level, pos) -> false));
+    public static final DeferredItem<BlockItem> PLUG_ITEM = ITEMS.registerSimpleBlockItem(PLUG);
     public static final DeferredItem<BlockItem> STATION_ITEM = ITEMS.registerSimpleBlockItem(STATION);
     public static final DeferredItem<BlockItem> CABLE_ITEM = ITEMS.registerSimpleBlockItem(CABLE);
     public static final DeferredItem<WrenchItem> WRENCH = ITEMS.registerItem("wrench", WrenchItem::new, new Item.Properties().stacksTo(1));
@@ -73,11 +80,17 @@ public final class StationContent {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StationBlockEntity>> STATION_ENTITY = BLOCK_ENTITIES.register("print_station",
             () -> new BlockEntityType<>(StationBlockEntity::new, Set.of(STATION.get()), null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlugBlockEntity>> PLUG_ENTITY = BLOCK_ENTITIES.register("liquid_plug",
+            () -> new BlockEntityType<>(PlugBlockEntity::new, Set.of(PLUG.get()), null));
     public static final DeferredHolder<MenuType<?>, MenuType<StationMenu>> STATION_MENU = MENUS.register("print_station",
             () -> IMenuTypeExtension.create((id, inventory, data) -> new StationMenu(id, inventory, data.readBlockPos())));
     /** Heat left from the last fuel, so that breaking the station does not waste it. */
     static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> HEAT = COMPONENTS.registerComponentType("heat",
             builder -> builder.persistent(Codec.intRange(0, Integer.MAX_VALUE)).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** What was in a plug when it was taken off. */
+    static final DeferredHolder<DataComponentType<?>, DataComponentType<SimpleFluidContent>> LIQUID = COMPONENTS.registerComponentType("liquid",
+            builder -> builder.persistent(SimpleFluidContent.CODEC).networkSynchronized(SimpleFluidContent.STREAM_CODEC));
 
     /** The name of the block, because an item with a block of a mod that is gone could not be loaded. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> WAND_BLOCK = COMPONENTS.registerComponentType("wand_block",
@@ -106,6 +119,7 @@ public final class StationContent {
         output.accept(GUIDE);
         output.accept(STATION_ITEM);
         output.accept(CABLE_ITEM);
+        output.accept(PLUG_ITEM);
         output.accept(WRENCH);
         output.accept(WAND);
         UPGRADES.forEach(output::accept);
@@ -116,6 +130,8 @@ public final class StationContent {
             register.register(modBus);
         }
         modBus.addListener((final RegisterTicketControllersEvent event) -> event.register(CHUNKS));
+        modBus.addListener((final RegisterDataMapTypesEvent event) -> event.register(LiquidFuel.FUELS));
+        modBus.addListener((final RegisterCapabilitiesEvent event) -> event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, PLUG_ENTITY.get(), PlugBlockEntity::input));
         modBus.addListener(EventPriority.LOWEST, CableNetwork::onCapabilities);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, WrenchUse::onUse);
         NeoForge.EVENT_BUS.addListener(StationBlockEntity::onEntityJoin);

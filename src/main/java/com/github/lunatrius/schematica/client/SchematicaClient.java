@@ -3,6 +3,7 @@ package com.github.lunatrius.schematica.client;
 import com.github.lunatrius.schematica.Schematica;
 import com.github.lunatrius.schematica.client.gui.GuideScreen;
 import com.github.lunatrius.schematica.client.gui.StationScreen;
+import com.github.lunatrius.schematica.client.render.PlugRenderer;
 import com.github.lunatrius.schematica.client.render.SchematicRenderer;
 import com.github.lunatrius.schematica.config.ClientConfig;
 import com.github.lunatrius.schematica.create.HitchRenderer;
@@ -19,6 +20,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
@@ -37,6 +39,7 @@ public class SchematicaClient {
         modEventBus.addListener(SchematicaClient::onLoadComplete);
         modEventBus.addListener(SchematicaClient::onRegisterReloadListeners);
         modEventBus.addListener((final RegisterMenuScreensEvent event) -> event.register(StationContent.STATION_MENU.get(), StationScreen::new));
+        modEventBus.addListener((final EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(StationContent.PLUG_ENTITY.get(), PlugRenderer::new));
         if (ModList.get().isLoaded("create")) {
             HitchRenderer.register(modEventBus);
         }

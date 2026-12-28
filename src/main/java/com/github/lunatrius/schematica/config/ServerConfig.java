@@ -23,6 +23,15 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue HEAT_PER_BLOCK = BUILDER
             .comment("Heat used for each printed block, in ticks of a furnace. Coal burns for 1600 and a lava bucket for 20000.")
             .translation(LANG + "heatPerBlock").defineInRange("heatPerBlock", 20, 0, 20000);
+    public static final ModConfigSpec.BooleanValue LIQUID_FUEL = BUILDER
+            .comment("Liquid plugs give the station liquids to burn. How long each one burns is in the data map gridmatica:central_fuels, which a data pack can change.")
+            .translation(LANG + "liquidFuel").define("liquidFuel", true);
+    public static final ModConfigSpec.BooleanValue LIQUID_MATERIAL = BUILDER
+            .comment("Liquid plugs give the station the water, lava and other liquids of a schematic, 1000 mB for each block.")
+            .translation(LANG + "liquidMaterial").define("liquidMaterial", true);
+    public static final ModConfigSpec.IntValue LIQUID_FUEL_LIMIT = BUILDER
+            .comment("The most that 1000 mB of a molten metal or another hot liquid give, in ticks of a furnace. The hotter, the more: a liquid like lava gives 20000. This does not change the data map.")
+            .translation(LANG + "liquidFuelLimit").defineInRange("liquidFuelLimit", 30000, 1, 1_000_000);
     public static final ModConfigSpec.IntValue STRESS_PER_RPM = BUILDER
             .comment("With Create: the stress of a rotation hitch for each RPM without an upgrade. The upgrades raise it to 1.5, 2, 3, 4 and 6 times as much.")
             .translation(LANG + "stressPerRpm").defineInRange("stressPerRpm", 4, 0, 10000);

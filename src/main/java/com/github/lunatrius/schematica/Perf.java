@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.LongAdder;
 
 /** Counts and times what is expensive, for measurements only. Start the game with -Dneomatica.perf=true to switch it on. */
 public enum Perf {
-    PREPARE, DRAW_SOLID, DRAW_TRANSLUCENT, MESH, MESH_UPLOAD, OVERLAY, FRAMES, WORLD_CHANGE, PASTE, STATION, SCAN, EXTRACT, COUNT_ITEMS, PLACE;
+    PREPARE, DRAW_SOLID, DRAW_TRANSLUCENT, MESH, MESH_UPLOAD, OVERLAY, FRAMES, WORLD_CHANGE, PASTE, STATION, SCAN, EXTRACT, COUNT_ITEMS, PLACE, LIQUID;
 
     /** A constant for the compiler, so that it costs nothing when it is off. */
     public static final boolean ON = Boolean.getBoolean("neomatica.perf");

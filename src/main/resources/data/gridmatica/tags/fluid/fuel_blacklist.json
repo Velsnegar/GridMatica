@@ -1,0 +1,16 @@
+{
+  "values": [
+    { "id": "#c:gaseous", "required": false },
+    { "id": "tfmg:butane", "required": false },
+    { "id": "tfmg:propane", "required": false },
+    { "id": "tfmg:lpg", "required": false },
+    { "id": "tfmg:hydrogen", "required": false },
+    { "id": "tfmg:furnace_gas", "required": false },
+    { "id": "tfmg:ethylene", "required": false },
+    { "id": "tfmg:propylene", "required": false },
+    { "id": "tfmg:air", "required": false },
+    { "id": "tfmg:hot_air", "required": false },
+    { "id": "tfmg:neon", "required": false },
+    { "id": "tfmg:carbon_dioxide", "required": false }
+  ]
+}

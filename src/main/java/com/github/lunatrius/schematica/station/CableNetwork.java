@@ -42,7 +42,7 @@ import java.util.Set;
  * that was just broken can never give anything.
  */
 final class CableNetwork {
-    static final CableNetwork EMPTY = new CableNetwork(List.of(), List.of(), List.of(), List.of(), null, false, Set.of(), LongSets.EMPTY_SET);
+    static final CableNetwork EMPTY = new CableNetwork(List.of(), List.of(), List.of(), List.of(), List.of(), null, false, Set.of(), LongSets.EMPTY_SET);
     /** Blocks that hold items without a block entity, which is rare. */
     private static final Set<Block> PLAIN_STORAGE = Collections.newSetFromMap(new IdentityHashMap<>());
     private static final Direction[] DIRECTIONS = Direction.values();
@@ -51,6 +51,7 @@ final class CableNetwork {
     private final List<BlockPos> chests;
     private final List<BlockPos> heatSources;
     private final List<BlockPos> drives;
+    private final List<BlockPos> plugs;
     @Nullable
     private final BlockPos conflict;
     private final boolean tooLarge;
@@ -62,11 +63,12 @@ final class CableNetwork {
     private final Map<Item, int[]> found = new IdentityHashMap<>();
 
     private CableNetwork(final List<BlockPos> cables, final List<BlockPos> chests, final List<BlockPos> heatSources, final List<BlockPos> drives,
-            @Nullable final BlockPos conflict, final boolean tooLarge, final Set<Long> chunks, final LongSet cablePositions) {
+            final List<BlockPos> plugs, @Nullable final BlockPos conflict, final boolean tooLarge, final Set<Long> chunks, final LongSet cablePositions) {
         this.cables = cables;
         this.chests = chests;
         this.heatSources = heatSources;
         this.drives = drives;
+        this.plugs = plugs;
         this.conflict = conflict;
         this.tooLarge = tooLarge;
         this.chunks = chunks;
@@ -74,6 +76,7 @@ final class CableNetwork {
         this.parts.addAll(chests);
         this.parts.addAll(heatSources);
         this.parts.addAll(drives);
+        this.parts.addAll(plugs);
     }
 
     /** One position for each inventory. */
@@ -92,6 +95,11 @@ final class CableNetwork {
     /** Turned by another mod; these may also stand right beside the station. */
     List<BlockPos> drives() {
         return this.drives;
+    }
+
+    /** Right on the station, never on a cable. */
+    List<BlockPos> plugs() {
+        return this.plugs;
     }
 
     /** Another station on the same cables. */
@@ -130,6 +138,7 @@ final class CableNetwork {
         private final Set<BlockPos> chests = new LinkedHashSet<>();
         private final List<BlockPos> heatSources = new ArrayList<>();
         private final List<BlockPos> drives = new ArrayList<>();
+        private final List<BlockPos> plugs = new ArrayList<>();
         private final Set<Long> chunks = new HashSet<>();
         private final List<BlockPos> cables = new ArrayList<>();
         private int next = -1;
@@ -162,8 +171,8 @@ final class CableNetwork {
                 this.next++;
             }
             Perf.SCAN.end(begin);
-            return this.tooLarge ? new CableNetwork(this.cables, List.of(), List.of(), List.of(), this.conflict, true, this.chunks, this.cablePositions)
-                    : new CableNetwork(this.cables, List.copyOf(this.chests), this.heatSources, this.drives, this.conflict, false, this.chunks, this.cablePositions);
+            return this.tooLarge ? new CableNetwork(this.cables, List.of(), List.of(), List.of(), List.of(), this.conflict, true, this.chunks, this.cablePositions)
+                    : new CableNetwork(this.cables, List.copyOf(this.chests), this.heatSources, this.drives, this.plugs, this.conflict, false, this.chunks, this.cablePositions);
         }
 
         private void lookAround(final BlockPos from) {
@@ -179,6 +188,15 @@ final class CableNetwork {
                         this.seen.add(pos.asLong());
                         this.drives.add(pos);
                         this.chunks.add(ChunkPos.asLong(pos));
+                    }
+                    continue;
+                }
+                if (state.getBlock() instanceof PlugBlock) {
+                    if (from.equals(this.station) && state.getValue(PlugBlock.FACING) == direction) {
+                        this.seen.add(pos.asLong());
+                        this.plugs.add(pos);
+                        this.chunks.add(ChunkPos.asLong(pos));
+                        this.chunks.add(ChunkPos.asLong(pos.relative(direction)));
                     }
                     continue;
                 }
@@ -246,7 +264,17 @@ final class CableNetwork {
 
     /** Whether this block belongs to the station, which must not take its own chests and furnaces apart. */
     boolean contains(final Level level, final BlockPos pos) {
-        return this.parts.contains(pos) || this.parts.contains(Collections.min(halves(level, pos)));
+        return this.parts.contains(pos) || this.parts.contains(Collections.min(halves(level, pos))) || isTankOfPlug(level, pos);
+    }
+
+    private boolean isTankOfPlug(final Level level, final BlockPos pos) {
+        for (final BlockPos plug : this.plugs) {
+            if (plug.distManhattan(pos) == 1 && level.isLoaded(plug) && level.getBlockState(plug).getBlock() instanceof PlugBlock) {
+                final Direction front = level.getBlockState(plug).getValue(PlugBlock.FACING);
+                return plug.relative(front).equals(pos) && level.getCapability(Capabilities.FluidHandler.BLOCK, pos, front.getOpposite()) != null;
+            }
+        }
+        return false;
     }
 
     /** Whether a cable on that side of the block shows a connection to it. */

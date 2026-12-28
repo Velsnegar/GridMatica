@@ -1,0 +1,17 @@
+{
+  "values": {
+    "minecraft:lava": 20000,
+    "#c:diesel": 24000,
+    "#c:kerosene": 24000,
+    "#c:gasoline": 20000,
+    "#c:naphtha": 16000,
+    "#c:high_power_biodiesel": 13200,
+    "#c:biodiesel": 12000,
+    "#c:heavy_oil": 12000,
+    "#c:ethanol": 8000,
+    "#c:bioethanol": 8000,
+    "#c:biofuel": 8000,
+    "#c:plantoil": 8000,
+    "#c:creosote": 3200
+  }
+}

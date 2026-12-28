@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,skin=industrial,window=false": { "model": "schematica:block/liquid_plug" },
+    "facing=south,skin=industrial,window=false": { "model": "schematica:block/liquid_plug", "y": 180 },
+    "facing=west,skin=industrial,window=false": { "model": "schematica:block/liquid_plug", "y": 270 },
+    "facing=east,skin=industrial,window=false": { "model": "schematica:block/liquid_plug", "y": 90 },
+    "facing=up,skin=industrial,window=false": { "model": "schematica:block/liquid_plug", "x": 270 },
+    "facing=down,skin=industrial,window=false": { "model": "schematica:block/liquid_plug", "x": 90 },
+    "facing=north,skin=industrial,window=true": { "model": "schematica:block/liquid_plug_window" },
+    "facing=south,skin=industrial,window=true": { "model": "schematica:block/liquid_plug_window", "y": 180 },
+    "facing=west,skin=industrial,window=true": { "model": "schematica:block/liquid_plug_window", "y": 270 },
+    "facing=east,skin=industrial,window=true": { "model": "schematica:block/liquid_plug_window", "y": 90 },
+    "facing=up,skin=industrial,window=true": { "model": "schematica:block/liquid_plug_window", "x": 270 },
+    "facing=down,skin=industrial,window=true": { "model": "schematica:block/liquid_plug_window", "x": 90 },
+    "facing=north,skin=futuristic,window=false": { "model": "schematica:block/liquid_plug_futuristic" },
+    "facing=south,skin=futuristic,window=false": { "model": "schematica:block/liquid_plug_futuristic", "y": 180 },
+    "facing=west,skin=futuristic,window=false": { "model": "schematica:block/liquid_plug_futuristic", "y": 270 },
+    "facing=east,skin=futuristic,window=false": { "model": "schematica:block/liquid_plug_futuristic", "y": 90 },
+    "facing=up,skin=futuristic,window=false": { "model": "schematica:block/liquid_plug_futuristic", "x": 270 },
+    "facing=down,skin=futuristic,window=false": { "model": "schematica:block/liquid_plug_futuristic", "x": 90 },
+    "facing=north,skin=futuristic,window=true": { "model": "schematica:block/liquid_plug_window_futuristic" },
+    "facing=south,skin=futuristic,window=true": { "model": "schematica:block/liquid_plug_window_futuristic", "y": 180 },
+    "facing=west,skin=futuristic,window=true": { "model": "schematica:block/liquid_plug_window_futuristic", "y": 270 },
+    "facing=east,skin=futuristic,window=true": { "model": "schematica:block/liquid_plug_window_futuristic", "y": 90 },
+    "facing=up,skin=futuristic,window=true": { "model": "schematica:block/liquid_plug_window_futuristic", "x": 270 },
+    "facing=down,skin=futuristic,window=true": { "model": "schematica:block/liquid_plug_window_futuristic", "x": 90 }
+  }
+}

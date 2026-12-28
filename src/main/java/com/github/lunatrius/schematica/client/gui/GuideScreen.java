@@ -44,8 +44,8 @@ public final class GuideScreen extends Screen {
     private static final int LINE = 9;
     /** Below this the pages have only the buttons. */
     private static final int TEXT_BOTTOM = HEIGHT - 28;
-    private static final int ROW = 15;
-    private static final int ROWS = 10;
+    private static final int ROW = 14;
+    private static final int ROWS = 11;
 
     private record Chapter(String name, GuidePicture picture, KeyMapping... keys) {
         String key(final String part) {
@@ -101,6 +101,7 @@ public final class GuideScreen extends Screen {
                 new Chapter("cable", GuidePicture.recipes("print_cable")),
                 new Chapter("chests", GuidePicture.photo("station")),
                 new Chapter("fuel", GuidePicture.items(() -> List.of(Items.COAL, Items.CHARCOAL, Items.LAVA_BUCKET))),
+                new Chapter("liquid", GuidePicture.recipes("liquid_plug")),
                 new Chapter("print", GuidePicture.button("schematica.gui.startprint")),
                 new Chapter("light", GuidePicture.lamps()),
                 new Chapter("inway", GuidePicture.items(() -> List.of(Items.CHEST, Items.BARRIER))),

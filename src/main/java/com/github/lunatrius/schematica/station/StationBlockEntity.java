@@ -6,6 +6,7 @@ import com.github.lunatrius.schematica.config.ServerConfig;
 import com.github.lunatrius.schematica.schematic.ModdedBlocks;
 import com.github.lunatrius.schematica.schematic.PrintRules;
 import com.github.lunatrius.schematica.schematic.ReplaceMode;
+import com.google.common.collect.Iterables;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -58,6 +60,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /** Builds a schematic block by block, with the items and the fuel it reaches through its cables. */
 public class StationBlockEntity extends BlockEntity implements MenuProvider {
@@ -87,6 +90,8 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
     @Nullable
     private UUID owner;
     private int heat;
+    /** Thousandths of a tick, which are left over because liquids burn drop by drop. */
+    private int heatRest;
     private ReplaceMode mode = ReplaceMode.KEEP_SOLID;
     /** Never take away chests and machines. */
     private boolean protect = true;
@@ -225,7 +230,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         if (action == StationMenu.Action.SKIN) {
             this.level.setBlock(this.worldPosition, getBlockState().setValue(StationBlock.SKIN, getBlockState().getValue(StationBlock.SKIN).next()), Block.UPDATE_ALL);
             this.lastFrame = null;
-            this.refreshLeft = this.network.cables().size();
+            this.refreshLeft = Math.max(1, this.network.cables().size());
         }
         if (action == StationMenu.Action.PROTECT) {
             this.protect = !this.protect;
@@ -609,7 +614,15 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         final ModdedBlocks.Settings settings = this.job.settings(world, index);
         final Map<Item, Integer> cost = belt ? Belts.cost(parts.stream().map(Part::pos).toList(), at -> stateAt(parts, at), world::getBlockState)
                 : StationRules.cost(expected, current, settings);
-        final boolean free = cost.isEmpty();
+
+        final Fluid liquidNeeded = belt ? null : StationRules.liquid(expected, current, cost);
+        final PlugBlockEntity plug = plugWith(liquidNeeded);
+        final Map<Item, Integer> items = plug == null ? cost : StationRules.withoutBucket(cost, liquidNeeded);
+        final boolean free = cost.isEmpty() && plug == null;
+        if (free && liquidNeeded != null && plugs().anyMatch(other -> other.isFor(liquidNeeded))) {
+            this.missing = StationContent.PLUG_ITEM.get(); // no bucket could replace it
+            return StationStatus.NO_MATERIAL;
+        }
         if (free && !(expected.getBlock() instanceof PistonHeadBlock
                 && StationRules.isHeadOf(expected, world.getBlockState(pos.relative(expected.getValue(BlockStateProperties.FACING).getOpposite()))))) {
             this.job.skipped++; // there is no item for it
@@ -637,7 +650,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         if (parts.stream().anyMatch(part -> !world.isUnobstructed(part.state, part.pos, CollisionContext.empty()))) {
             return StationStatus.ENTITY;
         }
-        for (final Map.Entry<Item, Integer> entry : cost.entrySet()) {
+        for (final Map.Entry<Item, Integer> entry : items.entrySet()) {
             if (this.network.extract(world, entry.getKey(), entry.getValue(), true) < entry.getValue()) {
                 this.missing = entry.getKey();
                 return StationStatus.NO_MATERIAL;
@@ -650,6 +663,10 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         final int heatNeeded = free ? 0 : heatNeeded();
         if (!provideHeat(heatNeeded)) {
             return StationStatus.NO_FUEL;
+        }
+        if (plug != null && !plug.prepareBlock()) {
+            this.missing = bucketOf(liquidNeeded); // some of it was just burnt
+            return StationStatus.NO_MATERIAL;
         }
 
         final List<BlockSnapshot> erased = new ArrayList<>();
@@ -668,7 +685,10 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
             return StationStatus.PROTECTED;
         }
         this.heat -= heatNeeded;
-        pay(cost);
+        pay(items);
+        if (plug != null) {
+            plug.useBlock();
+        }
         final CompoundTag sign = expected.getBlock() instanceof SignBlock ? data.getTag(index) : null;
         final CompoundTag tag = settings == null ? sign : settings.tag();
         if (belt) {
@@ -768,6 +788,38 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         });
     }
 
+    // Liquids
+
+    private Stream<PlugBlockEntity> plugs() {
+        return this.network.plugs().stream().filter(this.level::isLoaded).map(this.level::getBlockEntity)
+                .filter(entity -> entity instanceof PlugBlockEntity plug && plug.isOn(this.worldPosition)).map(PlugBlockEntity.class::cast);
+    }
+
+    /** One that has enough of the liquid for a block. */
+    @Nullable
+    private PlugBlockEntity plugWith(@Nullable final Fluid liquid) {
+        return liquid == null || this.network.plugs().isEmpty() ? null : plugs().filter(plug -> plug.hasBlockOf(liquid)).findFirst().orElse(null);
+    }
+
+    private static Item bucketOf(final Fluid liquid) {
+        return liquid.getBucket() == Items.AIR ? StationContent.PLUG_ITEM.get() : liquid.getBucket();
+    }
+
+    private boolean hasLiquidFuel() {
+        return !this.network.plugs().isEmpty() && plugs().anyMatch(PlugBlockEntity::hasFuel);
+    }
+
+    private boolean burnLiquid(final int needed) {
+        if (this.network.plugs().isEmpty()) {
+            return false;
+        }
+        final long burnt = plugs().mapToLong(plug -> plug.burn(needed)).filter(ticks -> ticks > 0).findFirst().orElse(0);
+        final long heat = this.heatRest + burnt;
+        this.heat += (int) (heat / 1000);
+        this.heatRest = (int) (heat % 1000);
+        return burnt > 0;
+    }
+
     // Heat
 
     private int heatPerBlock() {
@@ -800,7 +852,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     private boolean isHeated() {
-        return this.heat < heatPerBlock() && !hasOwnFuel() && isBesideFire();
+        return this.heat < heatPerBlock() && isBesideFire() && !hasLiquidFuel();
     }
 
     private boolean hasOwnFuel() {
@@ -820,16 +872,17 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         return false;
     }
 
-    /** Burns fuel only when the heat left does not suffice: first its own, then that of the sources on the cable. */
+    /** Burns fuel only when the heat left does not suffice: first liquids, then what is in the sources on the cable, and its own at last. */
     private boolean provideHeat(final int needed) {
         while (this.heat < needed) {
-            final ItemStack own = this.items.getStackInSlot(FUEL_SLOT);
-            final int burnTime = own.getBurnTime(RecipeType.SMELTING);
-            if (burnTime > 0) {
+            if (!burnLiquid(needed - this.heat) && !takeExternalFuel()) {
+                final ItemStack own = this.items.getStackInSlot(FUEL_SLOT);
+                final int burnTime = own.getBurnTime(RecipeType.SMELTING);
+                if (burnTime <= 0) {
+                    return false;
+                }
                 this.items.setStackInSlot(FUEL_SLOT, StationFuel.useOne(own, rest -> StationFuel.drop(level(), this.worldPosition, rest)));
                 this.heat += burnTime;
-            } else if (!takeExternalFuel()) {
-                return false;
             }
             setChanged();
         }
@@ -852,7 +905,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
 
     private boolean hasAnyHeat() {
         final ServerLevel world = level();
-        return isFuelFree() || driveState() == Drive.State.TURNING || this.heat >= heatPerBlock() || hasOwnFuel() || isBesideFire() || this.network.heatSources().stream()
+        return isFuelFree() || driveState() == Drive.State.TURNING || this.heat >= heatPerBlock() || hasOwnFuel() || hasLiquidFuel() || isBesideFire() || this.network.heatSources().stream()
                 .anyMatch(pos -> world.isLoaded(pos) && HeatSource.find(world, pos, world.getBlockState(pos)).filter(source -> !source.peekFuel(world, pos).isEmpty()).isPresent());
     }
 
@@ -869,7 +922,8 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
 
     private boolean canGoOn(final Map<Item, Integer> cost) {
         final boolean possible = hasAnyHeat()
-                && cost.entrySet().stream().allMatch(entry -> this.network.extract(level(), entry.getKey(), entry.getValue(), true) >= entry.getValue());
+                && cost.entrySet().stream().allMatch(entry -> this.network.extract(level(), entry.getKey(), entry.getValue(), true) >= entry.getValue()
+                        || entry.getValue() == 1 && plugWith(StationRules.liquidIn(entry.getKey())) != null);
         if (possible) {
             this.lastProgress = this.ticks;
         }
@@ -951,12 +1005,12 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
             return;
         }
         final Skin skin = getBlockState().getValue(StationBlock.SKIN);
-        for (final BlockPos pos : this.network.drives()) {
+        for (final BlockPos pos : Iterables.concat(this.network.drives(), this.network.plugs())) {
             if (!this.level.isLoaded(pos)) {
                 continue;
             }
             final BlockState state = this.level.getBlockState(pos);
-            if (state.getBlock() instanceof Drive && state.hasProperty(StationBlock.SKIN) && state.getValue(StationBlock.SKIN) != skin) {
+            if ((state.getBlock() instanceof Drive || state.getBlock() instanceof PlugBlock) && state.hasProperty(StationBlock.SKIN) && state.getValue(StationBlock.SKIN) != skin) {
                 this.level.setBlock(pos, state.setValue(StationBlock.SKIN, skin), FLAGS);
             }
         }
@@ -1014,7 +1068,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
                 this.status == StationStatus.NO_MATERIAL ? this.missing : Items.AIR, ready ? this.job.cursor : 0, ready ? this.job.order.length : 0,
                 this.job == null ? 0 : this.job.skipped, perBlock == 0 ? 0 : this.heat / perBlock,
                 ServerConfig.blocksPerSecond(level(this.items)), this.network.cables().size(), this.network.chests().size(), this.network.heatSources().size(),
-                this.mode, this.protect, this.job != null && this.job.skipping, isFuelFree(), driveState(), hasAnyHeat());
+                this.mode, this.protect, this.job != null && this.job.skipping, isFuelFree(), driveState(), hasAnyHeat(), this.network.plugs().size(), hasLiquidFuel());
     }
 
     void countMaterials() {
@@ -1034,6 +1088,10 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
 
     StationNetwork.Materials describeMaterials(final int containerId) {
         final Map<Item, Integer> available = countItems();
+        if (this.materials != null) {
+            plugs().map(PlugBlockEntity::material).filter(liquid -> liquid.getFluid().getBucket() != Items.AIR)
+                    .forEach(liquid -> available.merge(liquid.getFluid().getBucket(), liquid.getAmount() / PlugBlockEntity.CAPACITY, Integer::sum));
+        }
         final Map<Item, Integer> needed = this.materials == null ? available : this.materials.get();
         return new StationNetwork.Materials(containerId, needed.keySet().stream().limit(MAX_MATERIALS)
                 .map(item -> new StationNetwork.Material(item, this.materials == null ? 0 : needed.get(item), available.getOrDefault(item, 0))).toList());
@@ -1058,6 +1116,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         super.saveAdditional(tag, registries);
         tag.put("items", this.items.serializeNBT(registries));
         tag.putInt("heat", this.heat);
+        tag.putInt("heatRest", this.heatRest);
         tag.putString("mode", this.mode.name());
         tag.putBoolean("protect", this.protect);
         if (this.owner != null) {
@@ -1073,6 +1132,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         super.loadAdditional(tag, registries);
         this.items.deserializeNBT(registries, tag.getCompound("items"));
         this.heat = Math.max(0, tag.getInt("heat"));
+        this.heatRest = Math.max(0, tag.getInt("heatRest"));
         this.mode = Arrays.stream(ReplaceMode.values()).filter(value -> value.name().equals(tag.getString("mode"))).findFirst().orElse(ReplaceMode.KEEP_SOLID);
         this.protect = !tag.contains("protect") || tag.getBoolean("protect");
         this.owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
@@ -1096,5 +1156,6 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     public void removeComponentsFromTag(final CompoundTag tag) {
         tag.remove("heat");
+        tag.remove("heatRest");
     }
 }

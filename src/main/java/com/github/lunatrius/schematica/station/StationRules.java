@@ -4,9 +4,11 @@ import com.github.lunatrius.schematica.schematic.BlockComparison;
 import com.github.lunatrius.schematica.schematic.ModdedBlocks;
 import com.github.lunatrius.schematica.schematic.PrintRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
@@ -20,6 +22,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
@@ -71,6 +74,28 @@ public final class StationRules {
         final Map<Item, Integer> withWater = new HashMap<>(cost);
         withWater.merge(Items.WATER_BUCKET, 1, Integer::sum);
         return withWater;
+    }
+
+    /** The liquid that the block brings along and that is not there yet, or null. */
+    @Nullable
+    static Fluid liquid(final BlockState state, final BlockState current, final Map<Item, Integer> cost) {
+        if (state.getBlock() instanceof LiquidBlock) {
+            return state.getFluidState().isSource() ? state.getFluidState().getType() : null;
+        }
+        return isWater(state) && !isWater(current) && !cost.isEmpty() ? Fluids.WATER : null;
+    }
+
+    /** What a bucket holds, or null. */
+    @Nullable
+    static Fluid liquidIn(final Item item) {
+        return item instanceof BucketItem bucket && !(item instanceof MobBucketItem) && bucket.content != Fluids.EMPTY ? bucket.content : null;
+    }
+
+    /** The same without one bucket of the liquid, because that comes from somewhere else. */
+    static Map<Item, Integer> withoutBucket(final Map<Item, Integer> cost, final Fluid liquid) {
+        final Map<Item, Integer> rest = new HashMap<>(cost);
+        rest.computeIfPresent(liquid.getBucket(), (bucket, count) -> count > 1 ? count - 1 : null);
+        return rest;
     }
 
     private static boolean isWater(final BlockState state) {

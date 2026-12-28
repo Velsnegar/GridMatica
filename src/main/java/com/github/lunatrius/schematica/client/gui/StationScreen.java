@@ -292,7 +292,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     /** Where the power comes from, or why there is none. */
     private static Component power(final Status status) {
         return Component.translatable("schematica.station.supply." + (status.freeFuel() ? "creative" : status.drive() == Drive.State.TURNING ? "create"
-                : status.powered() ? "fuel" : status.drive() == Drive.State.STOPPED ? "stopped" : "none"));
+                : status.liquidFuel() ? "liquid" : status.powered() ? "fuel" : status.drive() == Drive.State.STOPPED ? "stopped" : "none"));
     }
 
     private void renderCellTooltip(final GuiGraphics graphics, final int mouseX, final int mouseY) {
@@ -303,7 +303,8 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
             return;
         }
         if (x < CELLS[2]) {
-            graphics.renderTooltip(this.font, Component.translatable("schematica.station.supply.sources", status.heatSources()), mouseX, mouseY);
+            graphics.renderComponentTooltip(this.font, List.of(Component.translatable("schematica.station.supply.sources", status.heatSources()),
+                    Component.translatable("schematica.station.supply.plugs", status.plugs())), mouseX, mouseY);
         } else if (!usesNoHeat(status)) {
             graphics.renderTooltip(this.font, Component.translatable("schematica.station.supply.left", Ui.number(status.blocksOfHeat())), mouseX, mouseY);
         }

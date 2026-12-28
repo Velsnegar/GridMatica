@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": ["CGC", "RBR", "CPC"],
+  "key": { "C": { "tag": "c:ingots/copper" }, "G": { "tag": "c:glass_blocks" }, "R": { "tag": "c:dusts/redstone" }, "B": { "item": "minecraft:bucket" }, "P": { "item": "schematica:print_cable" } },
+  "result": { "id": "schematica:liquid_plug", "count": 1 }
+}

@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": { "particle": "#side", "side": "schematica:block/liquid_plug_side", "front": "schematica:block/liquid_plug_front", "flange": "schematica:block/print_flange", "frame": "schematica:block/liquid_plug_frame", "glass": "schematica:block/liquid_plug_glass" },
+  "elements": [
+    { "from": [2, 2, 3], "to": [14, 14, 13], "faces": { "north": { "texture": "#frame" }, "south": { "texture": "#frame" }, "east": { "texture": "#side", "uv": [0, 0, 16, 16] }, "west": { "texture": "#side", "uv": [0, 0, 16, 16] }, "up": { "texture": "#side", "uv": [0, 0, 16, 16] }, "down": { "texture": "#side", "uv": [0, 0, 16, 16] } } },
+    { "from": [4, 4, 0], "to": [12, 12, 3], "faces": { "north": { "texture": "#front", "uv": [2, 2, 14, 14], "cullface": "north" }, "east": { "texture": "#frame" }, "west": { "texture": "#frame" }, "up": { "texture": "#frame" }, "down": { "texture": "#frame" } } },
+    { "from": [3, 3, 13], "to": [13, 13, 16], "faces": { "south": { "texture": "#flange", "uv": [0, 0, 16, 16], "cullface": "south" }, "east": { "texture": "#frame" }, "west": { "texture": "#frame" }, "up": { "texture": "#frame" }, "down": { "texture": "#frame" } } }
+  ]
+}

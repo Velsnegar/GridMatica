@@ -67,7 +67,7 @@ public final class StationNetwork {
      */
     public record Status(int containerId, StationStatus status, String name, BlockPos pos, Item item, int done, int total, int skipped, int blocksOfHeat,
             int speed, int cables, int chests, int heatSources, ReplaceMode mode, boolean protect, boolean skipping, boolean freeFuel,
-            Drive.State drive, boolean powered) implements CustomPacketPayload {
+            Drive.State drive, boolean powered, int plugs, boolean liquidFuel) implements CustomPacketPayload {
         public static final Type<Status> TYPE = payloadType("station_status");
         private static final StreamCodec<RegistryFriendlyByteBuf, Item> ITEM = ByteBufCodecs.registry(Registries.ITEM);
         static final StreamCodec<RegistryFriendlyByteBuf, Status> CODEC = StreamCodec.of((buffer, status) -> {
@@ -85,9 +85,12 @@ public final class StationNetwork {
             buffer.writeBoolean(status.freeFuel);
             buffer.writeEnum(status.drive);
             buffer.writeBoolean(status.powered);
+            buffer.writeVarInt(status.plugs);
+            buffer.writeBoolean(status.liquidFuel);
         }, buffer -> new Status(buffer.readVarInt(), buffer.readEnum(StationStatus.class), buffer.readUtf(), buffer.readBlockPos(), ITEM.decode(buffer),
                 buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
-                buffer.readEnum(ReplaceMode.class), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readEnum(Drive.State.class), buffer.readBoolean()));
+                buffer.readEnum(ReplaceMode.class), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readEnum(Drive.State.class), buffer.readBoolean(),
+                buffer.readVarInt(), buffer.readBoolean()));
 
         @Override
         public Type<Status> type() {
@@ -143,7 +146,7 @@ public final class StationNetwork {
     }
 
     public static void register(final RegisterPayloadHandlersEvent event) {
-        event.registrar("4").optional()
+        event.registrar("5").optional()
                 .playToServer(UploadStart.TYPE, UploadStart.CODEC, (payload, context) -> Uploads.start((ServerPlayer) context.player(), payload))
                 .playToServer(UploadPart.TYPE, UploadPart.CODEC, (payload, context) -> Uploads.add((ServerPlayer) context.player(), payload.bytes()))
                 .playToClient(Status.TYPE, Status.CODEC, (payload, context) -> statusHandler.accept(payload))

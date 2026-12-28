@@ -1,1 +1,1 @@
-{ "values": ["schematica:print_station", "schematica:print_cable", { "id": "schematica:rotation_hitch", "required": false }] }
+{ "values": ["schematica:print_station", "schematica:print_cable", "schematica:liquid_plug", { "id": "schematica:rotation_hitch", "required": false }] }

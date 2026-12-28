@@ -1,10 +1,11 @@
 package com.github.lunatrius.schematica.client;
 
 import com.github.lunatrius.schematica.client.AreaSelection.Part;
-
 import com.github.lunatrius.schematica.client.gui.Ui;
 import com.github.lunatrius.schematica.config.ClientConfig;
+import com.github.lunatrius.schematica.station.PlugBlock;
 import com.github.lunatrius.schematica.station.WrenchUse;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -17,13 +18,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
-import org.lwjgl.glfw.GLFW;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -62,7 +60,7 @@ public final class ToolHandler {
             if (minecraft.options.keyAttack.matchesMouse(event.getButton())) {
                 primary();
             } else if (minecraft.options.keyUse.matchesMouse(event.getButton())) {
-                if (isTakingOff(minecraft)) {
+                if (isWrenching(minecraft)) {
                     return;
                 }
                 secondary();
@@ -77,11 +75,12 @@ public final class ToolHandler {
         }
     }
 
-    /** A station or a cable right in front of the player, which the wrench takes off. */
-    private static boolean isTakingOff(final Minecraft minecraft) {
-        return minecraft.options.keyShift.isDown() && WrenchUse.isWrench(minecraft.player.getMainHandItem())
+    /** A station or a cable right in front of the player, which the wrench takes off, or a plug with its window. */
+    private static boolean isWrenching(final Minecraft minecraft) {
+        return WrenchUse.isWrench(minecraft.player.getMainHandItem())
                 && minecraft.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-                && WrenchUse.canTakeOff(minecraft.level.getBlockState(hit.getBlockPos()));
+                && (minecraft.options.keyShift.isDown() ? WrenchUse.canTakeOff(minecraft.level.getBlockState(hit.getBlockPos()))
+                        : minecraft.level.getBlockState(hit.getBlockPos()).getBlock() instanceof PlugBlock);
     }
 
     static void onScroll(final InputEvent.MouseScrollingEvent event) {
