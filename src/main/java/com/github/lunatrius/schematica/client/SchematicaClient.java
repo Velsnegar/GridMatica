@@ -1,10 +1,12 @@
 package com.github.lunatrius.schematica.client;
 
 import com.github.lunatrius.schematica.Schematica;
+import com.github.lunatrius.schematica.client.gui.GuideScreen;
 import com.github.lunatrius.schematica.client.gui.StationScreen;
 import com.github.lunatrius.schematica.client.render.SchematicRenderer;
 import com.github.lunatrius.schematica.config.ClientConfig;
 import com.github.lunatrius.schematica.create.HitchRenderer;
+import com.github.lunatrius.schematica.guide.GuideItem;
 import com.github.lunatrius.schematica.schematic.SchematicTransform;
 import com.github.lunatrius.schematica.station.StationContent;
 import net.minecraft.client.Minecraft;
@@ -39,6 +41,7 @@ public class SchematicaClient {
             HitchRenderer.register(modEventBus);
         }
 
+        GuideItem.opener = () -> Minecraft.getInstance().setScreen(new GuideScreen());
         ClientEvents.register();
     }
 

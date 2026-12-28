@@ -17,6 +17,11 @@ Several holograms can be in the world at once, also of the same file. The Hologr
 work on the one chosen there. Each has its own position, layers, visibility and lock, and all of them come back when you join
 the world or server again. The hologram also shows the machines of Create, liquids, and saved entities.
 
+## The guide
+
+The GridMatica Guide explains everything step by step, with pictures, in English and Portuguese. Craft it from a book and blue
+dye, and right-click to read. It shows the recipes and keys as they are in your game.
+
 ## Printing Station
 
 In survival mode and on servers, a Printing Station builds the hologram by itself, like a 3D printer, even when you are away.

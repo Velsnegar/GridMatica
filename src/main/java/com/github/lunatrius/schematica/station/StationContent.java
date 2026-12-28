@@ -1,6 +1,7 @@
 package com.github.lunatrius.schematica.station;
 
 import com.github.lunatrius.schematica.Schematica;
+import com.github.lunatrius.schematica.guide.GuideItem;
 import com.github.lunatrius.schematica.wand.WandItem;
 import com.github.lunatrius.schematica.wand.WandSwap;
 import com.mojang.serialization.Codec;
@@ -55,6 +56,7 @@ public final class StationContent {
     public static final DeferredItem<BlockItem> CABLE_ITEM = ITEMS.registerSimpleBlockItem(CABLE);
     public static final DeferredItem<WrenchItem> WRENCH = ITEMS.registerItem("wrench", WrenchItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<WandItem> WAND = ITEMS.registerItem("emerald_wand", WandItem::new, new Item.Properties().durability(WandItem.DURABILITY));
+    public static final DeferredItem<GuideItem> GUIDE = ITEMS.registerItem("guide_book", GuideItem::new, new Item.Properties().stacksTo(1));
     public static final List<DeferredItem<UpgradeItem>> UPGRADES;
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main",
@@ -101,6 +103,7 @@ public final class StationContent {
     }
 
     private static void showItems(final CreativeModeTab.Output output) {
+        output.accept(GUIDE);
         output.accept(STATION_ITEM);
         output.accept(CABLE_ITEM);
         output.accept(WRENCH);
