@@ -117,7 +117,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
                 }
             }
             if (materials.isCounting()) {
-                materials.continueCounting(placement, 2_000_000);
+                materials.continueCounting(2_000_000);
             } else if (this.ticks % COUNT_INTERVAL == 0) {
                 materials.startCounting();
             }

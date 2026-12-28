@@ -367,5 +367,21 @@
   "schematica.gui.materialuse.tooltip": "Voltar a usar",
   "schematica.gui.clearselection": "Limpar seleção",
   "schematica.key.swap": "Trocar blocos",
-  "schematica.message.swapsApplied": "Trocas de blocos aplicadas: %s"
+  "schematica.message.swapsApplied": "Trocas de blocos aplicadas: %s",
+  "schematica.key.holograms": "Lista de hologramas",
+  "schematica.tab.holograms": "Hologramas",
+  "schematica.gui.holograms": "Hologramas neste mundo: %s. Clique para escolher o ativo",
+  "schematica.gui.hologramsloading": "Carregando os hologramas salvos...",
+  "schematica.gui.hologramsempty": "Nenhum holograma. Use Adicionar",
+  "schematica.gui.hologramname": "Nome",
+  "schematica.gui.hologramadd": "Adicionar",
+  "schematica.gui.hologramcopy": "Duplicar",
+  "schematica.gui.hologramcopy.tooltip": "Outro holograma do mesmo arquivo, com o mesmo giro, espelhamento e trocas, perto de você",
+  "schematica.gui.lock": "Travar a posição",
+  "schematica.gui.unlock": "Destravar",
+  "schematica.gui.materialsone": "Holograma ativo",
+  "schematica.gui.materialsall": "Soma dos %s",
+  "schematica.message.locked": "%s está travado. Destrave para mover",
+  "schematica.message.restored": "Hologramas restaurados: %s",
+  "schematica.message.restoreFailed": "O holograma %s não pôde ser restaurado. O arquivo ainda está na pasta?"
 }

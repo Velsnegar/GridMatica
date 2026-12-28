@@ -13,6 +13,7 @@ public final class KeyBindings {
     private static final String CATEGORY = "schematica.key.category";
 
     public static final KeyMapping LOAD = key("load", GLFW.GLFW_KEY_KP_DIVIDE);
+    public static final KeyMapping HOLOGRAMS = unbound("holograms");
     public static final KeyMapping SAVE = key("save", GLFW.GLFW_KEY_KP_MULTIPLY);
     public static final KeyMapping CONTROL = key("control", GLFW.GLFW_KEY_KP_SUBTRACT);
     public static final KeyMapping LAYER_INC = unbound("layerInc");
@@ -27,7 +28,7 @@ public final class KeyBindings {
     public static final KeyMapping PICK_BLOCK = new KeyMapping("schematica.key.pickBlock", KeyConflictContext.IN_GAME,
             KeyModifier.SHIFT, InputConstants.Type.MOUSE, GLFW.GLFW_MOUSE_BUTTON_MIDDLE, CATEGORY);
 
-    private static final List<KeyMapping> ALL = List.of(LOAD, SAVE, CONTROL, LAYER_INC, LAYER_DEC, LAYER_TOGGLE,
+    private static final List<KeyMapping> ALL = List.of(LOAD, HOLOGRAMS, SAVE, CONTROL, LAYER_INC, LAYER_DEC, LAYER_TOGGLE,
             RENDER_TOGGLE, PRINTER_TOGGLE, MATERIALS, SWAP, CHESTS, MOVE_HERE, PICK_BLOCK);
 
     private KeyBindings() {}

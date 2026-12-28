@@ -1,6 +1,5 @@
 package com.github.lunatrius.schematica.client;
 
-import com.github.lunatrius.schematica.client.render.SchematicView;
 import com.github.lunatrius.schematica.schematic.PrintRules;
 import com.github.lunatrius.schematica.schematic.Schematic;
 import com.google.gson.reflect.TypeToken;
@@ -23,9 +22,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** The items a schematic needs, how far the player is with them, and the player's own marks. */
-public final class Materials {
+public final class Materials implements MaterialView {
     public enum Mark {
         /** Not shown in the list, but still needed. */
         HIDDEN,
@@ -39,6 +39,9 @@ public final class Materials {
     private static final JsonStore<TreeMap<String, TreeSet<String>>> STORE = new JsonStore<>(
             FMLPaths.CONFIGDIR.get().resolve("schematica-materials.json"), new TypeToken<>() {});
 
+    /** By file, because all of its holograms share them. */
+    private static final Map<String, EnumMap<Mark, TreeSet<String>>> MARKS = new ConcurrentHashMap<>();
+
     private final String name;
     private final Map<Item, Integer> required = new HashMap<>();
     private Map<Item, Integer> placed = new HashMap<>();
@@ -51,17 +54,40 @@ public final class Materials {
     private final Map<Item, Integer> carried = new HashMap<>();
     private int carriedAt = -1;
     private int column;
-    private final EnumMap<Mark, TreeSet<String>> marks = new EnumMap<>(Mark.class);
+    private final EnumMap<Mark, TreeSet<String>> marks;
+    /** To know where to look for what is placed. */
+    @Nullable
+    private final Placement placement;
 
-    Materials(final String name, final Schematic schematic) {
+    Materials(final String name, final Placement placement, final Schematic schematic) {
+        this(name, placement, count(schematic));
+    }
+
+    Materials(final String name, final Map<Item, Integer> items) {
+        this(name, null, items);
+    }
+
+    private Materials(final String name, @Nullable final Placement placement, final Map<Item, Integer> items) {
         this.name = name;
-        update(count(schematic));
+        this.placement = placement;
+        this.marks = MARKS.computeIfAbsent(name, Materials::readMarks);
+        update(items);
+    }
 
+    /** All holograms of the same file, on any thread, including those that are being loaded. */
+    private static EnumMap<Mark, TreeSet<String>> readMarks(final String name) {
+        final EnumMap<Mark, TreeSet<String>> marks = new EnumMap<>(Mark.class);
         final Map<String, TreeSet<String>> saved = STORE.read().get(name);
         for (final Mark mark : Mark.values()) {
             final TreeSet<String> items = saved == null ? null : saved.get(mark.name());
-            this.marks.put(mark, items == null ? new TreeSet<>() : items);
+            marks.put(mark, items == null ? new TreeSet<>() : items);
         }
+        return marks;
+    }
+
+    /** All that are in the world together. */
+    public static MaterialView sum() {
+        return new MaterialSum();
     }
 
     /** On any thread. */
@@ -79,20 +105,22 @@ public final class Materials {
         this.counting = null;
     }
 
+    @Override
     public Set<Item> getItems() {
         return this.required.keySet();
     }
 
+    @Override
     public int getRequired(final Item item) {
         return this.required.getOrDefault(item, 0);
     }
 
-    /** As of the last complete count. */
+    @Override
     public int getPlaced(final Item item) {
         return this.placed.getOrDefault(item, 0);
     }
 
-    /** In the inventory and in the supply chests. */
+    @Override
     public int getAvailable(final Item item) {
         final Player player = Minecraft.getInstance().player;
         if (this.carriedAt != player.tickCount) {
@@ -106,10 +134,6 @@ public final class Materials {
             }
         }
         return this.carried.getOrDefault(item, 0) + Supplies.count(item);
-    }
-
-    public int getMissing(final Item item) {
-        return Math.max(0, getRequired(item) - getPlaced(item) - getAvailable(item));
     }
 
     public static int countInInventory(final Player player, final Item item) {
@@ -127,7 +151,7 @@ public final class Materials {
         return stack.is(item) && stack.getComponentsPatch().isEmpty();
     }
 
-    /** Begins to look for what is already placed. The last results stay until the new ones are complete. */
+    @Override
     public void startCounting() {
         this.counting = new IdentityHashMap<>();
         this.column = 0;
@@ -137,23 +161,24 @@ public final class Materials {
         return expected == actual || PrintRules.distance(PrintRules.target(expected), actual) == 0;
     }
 
+    @Override
     public boolean isCounting() {
         return this.counting != null;
     }
 
-    /** Looks at every block, so it stops when the time is up. Returns true when it completed the results. */
-    public boolean continueCounting(final Placement placement, final long nanos) {
+    @Override
+    public boolean continueCounting(final long nanos) {
         if (this.counting == null) {
             return false;
         }
-        if (!placement.isHere()) {
+        if (this.placement == null || !this.placement.isHere()) {
             this.counting = null; // the last results are still the best guess
             return false;
         }
         final long deadline = System.nanoTime() + nanos;
         final Level level = Minecraft.getInstance().level;
-        final Schematic schematic = placement.getSchematic();
-        final BlockPos origin = placement.getOrigin();
+        final Schematic schematic = this.placement.getSchematic();
+        final BlockPos origin = this.placement.getOrigin();
         final int width = schematic.getWidth();
         final BlockPos.MutableBlockPos local = new BlockPos.MutableBlockPos();
         final BlockPos.MutableBlockPos world = new BlockPos.MutableBlockPos();
@@ -189,10 +214,12 @@ public final class Materials {
         return true;
     }
 
+    @Override
     public boolean has(final Mark mark, final Item item) {
         return this.marks.get(mark).contains(BuiltInRegistries.ITEM.getKey(item).toString());
     }
 
+    @Override
     public void toggle(final Mark mark, final Item item) {
         final String id = BuiltInRegistries.ITEM.getKey(item).toString();
         if (!this.marks.get(mark).remove(id)) {

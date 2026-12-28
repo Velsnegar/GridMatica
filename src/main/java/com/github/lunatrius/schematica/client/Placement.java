@@ -1,8 +1,8 @@
 package com.github.lunatrius.schematica.client;
 
-
 import com.github.lunatrius.schematica.Schematica;
 import com.github.lunatrius.schematica.client.render.SchematicRenderer;
+import com.github.lunatrius.schematica.config.ClientConfig;
 import com.github.lunatrius.schematica.schematic.BlockSwaps;
 import com.github.lunatrius.schematica.schematic.Schematic;
 import com.github.lunatrius.schematica.schematic.SchematicTransform;
@@ -11,8 +11,10 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,7 +23,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 
 import javax.annotation.Nullable;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -35,6 +39,7 @@ public final class Placement {
     /** Larger ones are changed by another thread, because that takes longer than a frame. */
     private static final int LARGE_VOLUME = 1 << 18;
     private static final int MAX_WAITING = 32;
+    public static final int MAX_NAME = 64;
 
     /** What another thread worked out. */
     private record Made(Schematic schematic, @Nullable Map<Item, Integer> cost, int lost) {}
@@ -43,7 +48,11 @@ public final class Placement {
      *  @param finish runs on the client thread, when the new blocks are there */
     private record Change(Supplier<Made> work, Consumer<Made> finish) {}
 
-    private final String name;
+    /** In the folder for schematics if possible, so that it is found again when the folder moves. */
+    private final String file;
+    /** What the player calls it. */
+    private String title;
+    private boolean locked;
     private final Materials materials;
     /** As it was loaded. The one in use is made from this by exchanging blocks, then mirroring, then turning it upside down, then turning. */
     private final Schematic original;
@@ -65,16 +74,99 @@ public final class Placement {
     private boolean changing;
     private final Deque<Supplier<Change>> waiting = new ArrayDeque<>();
 
-    Placement(final String name, final Schematic schematic) {
-        this.name = name;
+    Placement(final Path path, final Schematic schematic) {
+        final Path folder = ClientConfig.getSchematicDirectory().toAbsolutePath().normalize();
+        final Path file = path.toAbsolutePath().normalize();
+        this.file = (file.startsWith(folder) ? folder.relativize(file) : file).toString().replace('\\', '/');
+        this.title = shorten(fileName());
         this.original = schematic;
-        this.swaps = SwapStore.read(name);
+        this.swaps = SwapStore.read(fileName());
         this.schematic = BlockSwaps.apply(schematic, this.swaps);
-        this.materials = new Materials(name, this.schematic);
+        this.materials = new Materials(fileName(), this, this.schematic);
+    }
+
+    /** As it was saved. On any thread. */
+    Placement(final HologramStore.Saved saved, final Schematic schematic) {
+        this.file = saved.file;
+        this.title = shorten(saved.title == null || saved.title.isBlank() ? fileName() : saved.title);
+        this.original = schematic;
+        this.swaps = SwapStore.parse(saved.swaps);
+        this.mirrored = saved.mirrored;
+        this.upsideDown = saved.upsideDown;
+        this.turns = saved.turns & 3;
+        this.sideways = saved.sideways;
+        this.schematic = make(schematic, this.swaps, this.mirrored, this.upsideDown, this.turns).schematic;
+        this.materials = new Materials(fileName(), this, this.schematic);
+        this.origin = new BlockPos(saved.x, saved.y, saved.z);
+        final ResourceLocation id = ResourceLocation.tryParse(saved.dimension);
+        this.dimension = id == null ? null : ResourceKey.create(Registries.DIMENSION, id);
+        this.layerMode = Arrays.stream(LayerMode.values()).filter(mode -> mode.name().equals(saved.layerMode)).findFirst().orElse(LayerMode.ALL);
+        this.layer = Mth.clamp(saved.layer, 0, this.schematic.getHeight() - 1);
+        this.visible = saved.visible;
+        this.locked = saved.locked;
+    }
+
+    HologramStore.Saved save() {
+        final HologramStore.Saved saved = new HologramStore.Saved();
+        saved.file = this.file;
+        saved.title = this.title;
+        saved.dimension = this.dimension == null ? null : this.dimension.location().toString();
+        saved.x = this.origin.getX();
+        saved.y = this.origin.getY();
+        saved.z = this.origin.getZ();
+        saved.mirrored = this.mirrored;
+        saved.upsideDown = this.upsideDown;
+        saved.turns = this.turns;
+        saved.sideways = this.sideways;
+        saved.layerMode = this.layerMode.name();
+        saved.layer = this.layer;
+        saved.visible = this.visible;
+        saved.locked = this.locked;
+        this.swaps.forEach((source, target) -> saved.swaps.put(source, BlockSwaps.id(target)));
+        return saved;
+    }
+
+    private String fileName() {
+        return this.file.substring(this.file.lastIndexOf('/') + 1);
     }
 
     public String getName() {
-        return this.name;
+        return this.title;
+    }
+
+    public void rename(final String name) {
+        if (!name.isBlank()) {
+            this.title = shorten(name.strip());
+            ClientSchematic.changed();
+        }
+    }
+
+    private static String shorten(final String name) {
+        return name.length() <= MAX_NAME ? name : name.substring(0, MAX_NAME);
+    }
+
+    /** A locked one stays where it is, however it is touched. */
+    public boolean isLocked() {
+        return this.locked;
+    }
+
+    public void toggleLocked() {
+        this.locked = !this.locked;
+        ClientSchematic.changed();
+    }
+
+    /** Tells the player about it. */
+    private boolean refuseLocked() {
+        final Player player = Minecraft.getInstance().player;
+        if (this.locked && player != null) {
+            player.displayClientMessage(Component.translatable("schematica.message.locked", this.title).withStyle(ChatFormatting.YELLOW), true);
+        }
+        return this.locked;
+    }
+
+    @Nullable
+    public ResourceKey<Level> getDimension() {
+        return this.dimension;
     }
 
     public Schematic getOriginal() {
@@ -93,7 +185,8 @@ public final class Placement {
         } else {
             this.swaps.put(source, target);
         }
-        SwapStore.write(this.name, this.swaps);
+        SwapStore.write(fileName(), this.swaps);
+        ClientSchematic.changed();
         change(() -> remake(this.upsideDown, made -> {}));
     }
 
@@ -103,24 +196,29 @@ public final class Placement {
         final boolean mirror = this.mirrored;
         final int quarters = this.turns;
         return new Change(() -> {
-            Schematic result = BlockSwaps.apply(this.original, exchanged);
-            if (mirror) {
-                result = SchematicTransform.mirror(result, Direction.Axis.X);
-            }
-            int lost = 0;
-            if (over) {
-                final int before = result.countBlocks();
-                result = SchematicTransform.mirror(result, Direction.Axis.Y);
-                lost = before - result.countBlocks();
-            }
-            for (int i = 0; i < quarters; i++) {
-                result = SchematicTransform.rotate(result);
-            }
-            return new Made(result, Materials.count(result), lost);
+            final Made made = make(this.original, exchanged, mirror, over, quarters);
+            return new Made(made.schematic, Materials.count(made.schematic), made.lost);
         }, made -> {
             this.upsideDown = over;
             finish.accept(made);
         });
+    }
+
+    private static Made make(final Schematic original, final Map<String, Block> swaps, final boolean mirror, final boolean over, final int quarters) {
+        Schematic result = BlockSwaps.apply(original, swaps);
+        if (mirror) {
+            result = SchematicTransform.mirror(result, Direction.Axis.X);
+        }
+        int lost = 0;
+        if (over) {
+            final int before = result.countBlocks();
+            result = SchematicTransform.mirror(result, Direction.Axis.Y);
+            lost = before - result.countBlocks();
+        }
+        for (int i = 0; i < quarters; i++) {
+            result = SchematicTransform.rotate(result);
+        }
+        return new Made(result, null, lost);
     }
 
     /** Whether the blocks are about to change, so that this is no time to print them. */
@@ -147,7 +245,7 @@ public final class Placement {
         }
         CompletableFuture.supplyAsync(change.work, Util.ioPool()).whenCompleteAsync((made, error) -> {
             this.changing = false;
-            if (ClientSchematic.get() != this) {
+            if (!ClientSchematic.all().contains(this)) {
                 this.waiting.clear(); // unloaded in the meantime
                 return;
             }
@@ -175,7 +273,8 @@ public final class Placement {
             this.materials.startCounting(); // the places are others now
         }
         this.schematic = made.schematic;
-        SchematicRenderer.rebuild();
+        SchematicRenderer.rebuild(this);
+        ClientSchematic.changed();
     }
 
     public Schematic getSchematic() {
@@ -219,15 +318,19 @@ public final class Placement {
     /** Moves it within the dimension the player is in, or into it. */
     public void setOrigin(final BlockPos origin) {
         final Level level = Minecraft.getInstance().level;
-        if (!origin.equals(this.origin) || !isHere()) {
+        if ((!origin.equals(this.origin) || !isHere()) && !refuseLocked()) {
             this.dimension = level == null ? null : level.dimension();
             this.origin = origin.immutable();
-            SchematicRenderer.move();
+            SchematicRenderer.move(this);
+            ClientSchematic.changed();
         }
     }
 
     /** A quarter turn clockwise around its own centre. */
     public void rotate() {
+        if (refuseLocked()) {
+            return;
+        }
         change(() -> {
             final Schematic before = this.schematic;
             return new Change(() -> new Made(SchematicTransform.rotate(before), null, 0), made -> {
@@ -248,6 +351,9 @@ public final class Placement {
 
     /** Swaps both ends of an axis of the world. Doing it again takes it back. */
     public void mirror(final Direction.Axis axis) {
+        if (refuseLocked()) {
+            return;
+        }
         if (axis == Direction.Axis.Y) {
             change(() -> remake(!this.upsideDown, made -> {
                 final Player player = Minecraft.getInstance().player;
@@ -270,19 +376,22 @@ public final class Placement {
 
     public void setLayerMode(final LayerMode layerMode) {
         this.layerMode = layerMode;
-        SchematicRenderer.showLayers();
+        SchematicRenderer.showLayers(this);
+        ClientSchematic.changed();
     }
 
     public void setLayer(final int layer) {
         final int clamped = Mth.clamp(layer, 0, this.schematic.getHeight() - 1);
         if (clamped != this.layer) {
             this.layer = clamped;
-            SchematicRenderer.showLayers();
+            SchematicRenderer.showLayers(this);
+            ClientSchematic.changed();
         }
     }
 
     public void toggleVisible() {
         this.visible = !this.visible;
+        ClientSchematic.changed();
     }
 
     /** Puts the nearest corner next to the player, in the quarter they are looking at. */

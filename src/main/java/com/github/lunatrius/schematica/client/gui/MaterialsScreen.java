@@ -1,6 +1,8 @@
 package com.github.lunatrius.schematica.client.gui;
 
 import com.github.lunatrius.schematica.Schematica;
+import com.github.lunatrius.schematica.client.ClientSchematic;
+import com.github.lunatrius.schematica.client.MaterialView;
 import com.github.lunatrius.schematica.client.Materials;
 import com.github.lunatrius.schematica.client.Materials.Mark;
 import com.github.lunatrius.schematica.client.Supplies;
@@ -49,6 +51,12 @@ public class MaterialsScreen extends ModScreen {
     private static boolean showHidden;
     private static boolean showCollected = true;
 
+    /** All holograms together instead of the active one. */
+    private static boolean showAll;
+
+    private MaterialView materials = view();
+    /** Below the choice between one and all. */
+    private int top;
     private ItemList list;
     private int ticks;
 
@@ -60,11 +68,19 @@ public class MaterialsScreen extends ModScreen {
     void initContent() {
         final double scroll = this.list == null ? 0 : this.list.getScrollAmount();
         if (this.list == null) {
-            this.placement.getMaterials().startCounting();
-            this.placement.getMaterials().continueCounting(this.placement, 5_000_000);
+            this.materials.startCounting();
+            this.materials.continueCounting(5_000_000);
             Supplies.query();
         }
-        this.list = addRenderableWidget(new ItemList(this.x, this.y + 21, this.w, this.h - 21 - 42));
+        final int count = ClientSchematic.all().size();
+        this.top = count > 1 ? this.y + 21 : this.y;
+        if (count > 1) {
+            final int width = (this.w - GAP) / 2;
+            addRenderableWidget(new UiButton(this.x, this.y, width, 16, Component.translatable("schematica.gui.materialsone"), () -> show(false)).selectedIf(() -> !showAll));
+            addRenderableWidget(new UiButton(this.x + this.w - width, this.y, width, 16, Component.translatable("schematica.gui.materialsall", count), () -> show(true))
+                    .selectedIf(() -> showAll));
+        }
+        this.list = addRenderableWidget(new ItemList(this.x, this.top + 21, this.w, bottom() - this.top - 21 - 42));
 
         final int half = (this.w - GAP) / 2;
         final int right = this.x + this.w - half;
@@ -88,6 +104,18 @@ public class MaterialsScreen extends ModScreen {
         this.list.setScrollAmount(scroll);
     }
 
+    private void show(final boolean all) {
+        showAll = all;
+        this.materials = view();
+        this.materials.startCounting();
+        this.list.fill();
+        this.list.setScrollAmount(0);
+    }
+
+    private MaterialView view() {
+        return this.placement == null ? null : showAll && ClientSchematic.all().size() > 1 ? Materials.sum() : this.placement.getMaterials();
+    }
+
     private static Component sortText() {
         return Component.translatable("schematica.gui.materialsort", Sort.current().title);
     }
@@ -97,19 +125,18 @@ public class MaterialsScreen extends ModScreen {
         if (this.placement == null) {
             return;
         }
-        final Materials materials = this.placement.getMaterials();
-        if (materials.isCounting()) {
-            if (materials.continueCounting(this.placement, 5_000_000)) {
+        if (this.materials.isCounting()) {
+            if (this.materials.continueCounting(5_000_000)) {
                 this.list.fill();
             }
         } else if (++this.ticks % REFRESH_TICKS == 0) {
             Supplies.query();
-            materials.startCounting();
+            this.materials.startCounting();
         }
     }
 
     private void dump() {
-        final Materials materials = this.placement.getMaterials();
+        final MaterialView materials = this.materials;
         final String text = materials.getItems().stream().sorted(Comparator.comparing(item -> item.getDescription().getString()))
                 .map(item -> materials.getRequired(item) + " x " + item.getDescription().getString()
                         + " (" + Component.translatable("schematica.gui.materialmissing").getString() + ": " + materials.getMissing(item) + ")")
@@ -123,20 +150,20 @@ public class MaterialsScreen extends ModScreen {
         }
     }
 
-    private static boolean isCollected(final Materials materials, final Item item) {
+    private static boolean isCollected(final MaterialView materials, final Item item) {
         return materials.getMissing(item) == 0 || materials.has(Mark.CHECKED, item);
     }
 
     @Override
     void renderContent(final GuiGraphics graphics, final int mouseX, final int mouseY) {
-        final Materials materials = this.placement.getMaterials();
+        final MaterialView materials = this.materials;
         final List<Item> needed = materials.getItems().stream().filter(item -> !materials.has(Mark.IGNORED, item)).toList();
         final int collected = (int) needed.stream().filter(item -> isCollected(materials, item)).count();
         final boolean all = collected == needed.size();
-        label(graphics, Component.translatable("schematica.gui.materialprogress", collected, needed.size()), this.x, this.y, all ? Ui.GREEN : Ui.TEXT);
-        Ui.box(graphics, this.x, this.y + 11, this.w, 6, Ui.INSET, Ui.LINE);
+        label(graphics, Component.translatable("schematica.gui.materialprogress", collected, needed.size()), this.x, this.top, all ? Ui.GREEN : Ui.TEXT);
+        Ui.box(graphics, this.x, this.top + 11, this.w, 6, Ui.INSET, Ui.LINE);
         if (!needed.isEmpty()) {
-            graphics.fill(this.x + 1, this.y + 12, this.x + 1 + (this.w - 2) * collected / needed.size(), this.y + 16, all ? 0xFF3FBF6F : Ui.ACCENT);
+            graphics.fill(this.x + 1, this.top + 12, this.x + 1 + (this.w - 2) * collected / needed.size(), this.top + 16, all ? 0xFF3FBF6F : Ui.ACCENT);
         }
         if (this.list.children().isEmpty()) {
             graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
@@ -149,7 +176,7 @@ public class MaterialsScreen extends ModScreen {
         }
 
         void fill() {
-            final Materials materials = MaterialsScreen.this.placement.getMaterials();
+            final MaterialView materials = MaterialsScreen.this.materials;
             final Comparator<Item> byName = Comparator.comparing(item -> item.getDescription().getString());
             final Comparator<Item> order = switch (Sort.current()) {
                 case NAME -> byName;
@@ -166,14 +193,14 @@ public class MaterialsScreen extends ModScreen {
     }
 
     private final class ItemEntry extends ContainerObjectSelectionList.Entry<ItemEntry> {
-        private final Materials materials;
+        private final MaterialView materials;
         private final Item item;
         private final ItemStack stack;
         private final UiButton check;
         private final UiButton hide;
         private final UiButton ignore;
 
-        ItemEntry(final Materials materials, final Item item) {
+        ItemEntry(final MaterialView materials, final Item item) {
             this.materials = materials;
             this.item = item;
             this.stack = new ItemStack(item);

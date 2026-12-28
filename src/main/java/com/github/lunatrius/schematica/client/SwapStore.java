@@ -7,6 +7,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.fml.loading.FMLPaths;
 
+import javax.annotation.Nullable;
+
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -18,8 +20,11 @@ final class SwapStore {
     private SwapStore() {}
 
     static Map<String, Block> read(final String schematic) {
+        return parse(STORE.read().get(schematic));
+    }
+
+    static Map<String, Block> parse(@Nullable final Map<String, String> saved) {
         final Map<String, Block> swaps = new TreeMap<>();
-        final Map<String, String> saved = STORE.read().get(schematic);
         if (saved != null) {
             saved.forEach((source, target) -> {
                 final ResourceLocation id = target == null ? null : ResourceLocation.tryParse(target);

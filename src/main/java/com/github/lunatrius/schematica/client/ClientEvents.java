@@ -2,6 +2,7 @@ package com.github.lunatrius.schematica.client;
 
 import com.github.lunatrius.schematica.client.gui.ChestsScreen;
 import com.github.lunatrius.schematica.client.gui.ControlScreen;
+import com.github.lunatrius.schematica.client.gui.HologramsScreen;
 import com.github.lunatrius.schematica.client.gui.LoadScreen;
 import com.github.lunatrius.schematica.client.gui.MaterialsScreen;
 import com.github.lunatrius.schematica.client.gui.PrintScreen;
@@ -30,6 +31,7 @@ final class ClientEvents {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(ClientEvents::onClientTick);
+        NeoForge.EVENT_BUS.addListener((final ClientPlayerNetworkEvent.LoggingIn event) -> ClientSchematic.onJoin());
         NeoForge.EVENT_BUS.addListener(ClientEvents::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(ClientEvents::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(ClientEvents::onDebugText);
@@ -49,6 +51,7 @@ final class ClientEvents {
 
     private static void onClientTick(final ClientTickEvent.Post event) {
         openOnPress(KeyBindings.LOAD, LoadScreen::new);
+        openOnPress(KeyBindings.HOLOGRAMS, HologramsScreen::new);
         openOnPress(KeyBindings.SAVE, SaveScreen::new);
         openOnPress(KeyBindings.CONTROL, ControlScreen::new);
         openOnPress(KeyBindings.MATERIALS, MaterialsScreen::new);
@@ -68,6 +71,7 @@ final class ClientEvents {
         onPress(KeyBindings.RENDER_TOGGLE, Placement::toggleVisible);
         onPress(KeyBindings.MOVE_HERE, placement -> placement.moveTo(Minecraft.getInstance().player));
         onPress(KeyBindings.PICK_BLOCK, placement -> PreviewPicker.pickFar());
+        ClientSchematic.onTick();
         StationClient.onTick();
         FrameRenderer.onTick();
     }
@@ -97,7 +101,7 @@ final class ClientEvents {
     }
 
     private static void onLoggingOut(final ClientPlayerNetworkEvent.LoggingOut event) {
-        ClientSchematic.unload();
+        ClientSchematic.leave();
         AreaSelection.clear();
         Supplies.clear();
         StationClient.clear();
@@ -115,7 +119,7 @@ final class ClientEvents {
         if (placement != null && ClientConfig.SHOW_DEBUG_INFO.get() && Minecraft.getInstance().getDebugOverlay().showDebugScreen()) {
             final Schematic schematic = placement.getSchematic();
             event.getLeft().add("");
-            event.getLeft().add("[NeoMatica] WHL: " + schematic.getWidth() + " / " + schematic.getHeight() + " / " + schematic.getLength()
+            event.getLeft().add("[NeoMatica] " + ClientSchematic.all().size() + ", WHL: " + schematic.getWidth() + " / " + schematic.getHeight() + " / " + schematic.getLength()
                     + " @ " + placement.getOrigin().toShortString());
         }
     }

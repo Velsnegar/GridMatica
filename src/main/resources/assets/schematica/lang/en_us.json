@@ -367,5 +367,21 @@
   "schematica.gui.materialuse.tooltip": "Use again",
   "schematica.gui.clearselection": "Clear selection",
   "schematica.key.swap": "Swap blocks",
-  "schematica.message.swapsApplied": "Applied your block swaps: %s"
+  "schematica.message.swapsApplied": "Applied your block swaps: %s",
+  "schematica.key.holograms": "Hologram list",
+  "schematica.tab.holograms": "Holograms",
+  "schematica.gui.holograms": "Holograms in this world: %s. Click to choose the active one",
+  "schematica.gui.hologramsloading": "Loading the saved holograms...",
+  "schematica.gui.hologramsempty": "No holograms. Use Add",
+  "schematica.gui.hologramname": "Name",
+  "schematica.gui.hologramadd": "Add",
+  "schematica.gui.hologramcopy": "Duplicate",
+  "schematica.gui.hologramcopy.tooltip": "Another hologram of the same file, turned and exchanged the same way, next to you",
+  "schematica.gui.lock": "Lock in place",
+  "schematica.gui.unlock": "Unlock",
+  "schematica.gui.materialsone": "Active hologram",
+  "schematica.gui.materialsall": "All %s together",
+  "schematica.message.locked": "%s is locked. Unlock it to move it",
+  "schematica.message.restored": "Holograms restored: %s",
+  "schematica.message.restoreFailed": "The hologram %s could not be restored. Is its file still in the folder?"
 }

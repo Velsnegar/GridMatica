@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -17,6 +18,8 @@ public class ControlScreen extends ModScreen {
     static final int[] AXIS_COLORS = { Ui.RED, Ui.GREEN, Ui.BLUE };
 
     private final List<EditBox> position = new ArrayList<>();
+    /** Not for a locked one. */
+    private final List<UiButton> movers = new ArrayList<>();
     private EditBox layer;
 
     public ControlScreen() {
@@ -44,30 +47,42 @@ public class ControlScreen extends ModScreen {
                 this.placement.setOrigin(origin.relative(axis, value - origin.get(axis)));
             }));
         }
-        addRenderableWidget(new UiButton(this.x, this.y + 76, half(), 20, Component.translatable("schematica.gui.movehere"), () -> {
+        this.movers.clear();
+        this.movers.add(addRenderableWidget(new UiButton(this.x, this.y + 76, half(), 20, Component.translatable("schematica.gui.movehere"), () -> {
             this.placement.moveTo(this.minecraft.player);
             updateFields();
-        }));
+        })));
 
         final int right = right();
-        addRenderableWidget(new UiButton(right, this.y + 12, half(), 18, Component.translatable("schematica.gui.rotate"), () -> {
+        this.movers.add(addRenderableWidget(new UiButton(right, this.y + 12, half(), 18, Component.translatable("schematica.gui.rotate"), () -> {
             this.placement.rotate();
             updateFields();
-        }));
+        })));
         final int quarter = (half() - GAP) / 2;
-        addRenderableWidget(new UiButton(right, this.y + 33, quarter, 18, Component.translatable("schematica.gui.flip"),
-                () -> this.placement.mirror(this.minecraft.player)));
-        addRenderableWidget(new UiButton(right + half() - quarter, this.y + 33, quarter, 18, Component.translatable("schematica.gui.turnover"),
-                () -> this.placement.mirror(Direction.Axis.Y)).tooltip(Component.translatable("schematica.gui.turnover.tooltip")));
+        this.movers.add(addRenderableWidget(new UiButton(right, this.y + 33, quarter, 18, Component.translatable("schematica.gui.flip"),
+                () -> this.placement.mirror(this.minecraft.player))));
+        this.movers.add(addRenderableWidget(new UiButton(right + half() - quarter, this.y + 33, quarter, 18, Component.translatable("schematica.gui.turnover"),
+                () -> this.placement.mirror(Direction.Axis.Y)).tooltip(Component.translatable("schematica.gui.turnover.tooltip"))));
         final UiButton[] visibility = new UiButton[1];
-        visibility[0] = addRenderableWidget(new UiButton(right, this.y + 54, half(), 18, visibilityText(), () -> {
+        visibility[0] = addRenderableWidget(new UiButton(right, this.y + 54, half() - 22, 18, visibilityText(), () -> {
             this.placement.toggleVisible();
             visibility[0].setMessage(visibilityText());
         }));
-        addRenderableWidget(new UiButton(right, this.y + 76, half(), 20, Component.translatable("schematica.gui.unload"), () -> {
+        final UiButton[] lock = new UiButton[1];
+        lock[0] = addRenderableWidget(new UiButton(right + half() - 18, this.y + 54, 18, 18, CommonComponents.EMPTY, () -> {
+            this.placement.toggleLocked();
+            HologramsScreen.showLock(lock[0], this.placement);
+            updateFields();
+        }));
+        HologramsScreen.showLock(lock[0], this.placement);
+        this.movers.add(addRenderableWidget(new UiButton(right, this.y + 76, half(), 20, Component.translatable("schematica.gui.unload"), () -> {
             ClientSchematic.unload();
-            onClose();
-        }).fill(Ui.STOP));
+            if (ClientSchematic.get() == null) {
+                onClose();
+            } else {
+                this.minecraft.setScreen(new HologramsScreen());
+            }
+        }).fill(Ui.STOP)));
 
         final LayerMode[] modes = LayerMode.values();
         final int width = (this.w - (modes.length - 1) * GAP) / modes.length;
@@ -88,14 +103,16 @@ public class ControlScreen extends ModScreen {
 
     @Override
     boolean canStep(final EditBox box) {
-        return box != this.layer || this.placement.getLayerMode() != LayerMode.ALL;
+        return box == this.layer ? this.placement.getLayerMode() != LayerMode.ALL : !this.placement.isLocked();
     }
 
     @Override
     void fillFields() {
         for (final Direction.Axis axis : Direction.Axis.VALUES) {
             this.position.get(axis.ordinal()).setValue(String.valueOf(this.placement.getOrigin().get(axis)));
+            this.position.get(axis.ordinal()).setEditable(!this.placement.isLocked());
         }
+        this.movers.forEach(button -> button.active = !this.placement.isLocked());
         this.layer.setValue(String.valueOf(this.placement.getLayer() + 1));
         this.layer.setEditable(this.placement.getLayerMode() != LayerMode.ALL);
     }

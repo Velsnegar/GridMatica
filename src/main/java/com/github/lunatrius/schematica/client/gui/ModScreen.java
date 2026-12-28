@@ -28,6 +28,7 @@ import java.util.function.Supplier;
 public abstract class ModScreen extends Screen {
     public enum Tab {
         LOAD(Items.CHEST, KeyBindings.LOAD, LoadScreen::new, false),
+        HOLOGRAMS(Items.BOOKSHELF, KeyBindings.HOLOGRAMS, HologramsScreen::new, false),
         POSITION(Items.COMPASS, KeyBindings.CONTROL, ControlScreen::new, true),
         PRINT(Items.BRICKS, KeyBindings.PRINTER_TOGGLE, PrintScreen::new, true),
         MATERIALS(Items.HOPPER, KeyBindings.MATERIALS, MaterialsScreen::new, true),
@@ -62,7 +63,8 @@ public abstract class ModScreen extends Screen {
     static final int GAP = 4;
 
     final Tab tab;
-    final Placement placement = ClientSchematic.get();
+    @Nullable
+    Placement placement = ClientSchematic.get();
     private WindowFrame frame;
     @Nullable
     private WindowFrame.Grip grip;
