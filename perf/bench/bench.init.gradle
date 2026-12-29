@@ -3,7 +3,8 @@
 afterProject { p ->
     if (!p.plugins.hasPlugin('net.neoforged.moddev')) return
     def client = p.gradle.startParameter.taskNames.any { it.endsWith('runClient') }
-    p.sourceSets.main.java.srcDir p.file(client ? 'perf/bench/client' : 'perf/bench/server')
+    // BENCH=game: the tests of perf/QA-1.5.0.md. They need Create.
+    p.sourceSets.main.java.srcDir p.file('perf/bench/' + (System.getenv('BENCH') ?: (client ? 'client' : 'server')))
     def heap = System.getenv('HEAP') ?: '4G'
     p.neoForge.runs.configureEach {
         gameDirectory = p.file('perf/raw/' + it.name)

@@ -1,0 +1,25 @@
+package com.github.lunatrius.schematica.client;
+import static com.github.lunatrius.schematica.client.Hg.*;import static com.github.lunatrius.schematica.client.HgPlug.*;import static com.github.lunatrius.schematica.client.HgQa.*;
+import com.github.lunatrius.schematica.station.*;
+import net.minecraft.core.*;import net.minecraft.core.registries.*;import net.minecraft.world.entity.item.*;import net.minecraft.world.item.*;import net.minecraft.world.level.block.*;import net.minecraft.world.level.block.entity.*;import net.minecraft.world.level.block.state.*;
+import java.util.*;
+/** Something carries a station away while it prints: /clone move, a structure block, a moving structure of Sable. */
+class HgMove{
+ static List<StationBlockEntity> all()throws Exception{var f=Class.forName("com.github.lunatrius.schematica.station.Stations").getDeclaredField("LOADED");f.setAccessible(true);var r=new ArrayList<StationBlockEntity>();for(var v:((Map<?,?>)f.get(null)).values())for(var x:v instanceof Map<?,?> q?q.values():(Collection<?>)v)if(x instanceof StationBlockEntity b&&b.getLevel()==lv())r.add(b);return r;}
+ /** What there is of an item: on the ground, in stations, in barrels beside them, as blocks at the print. */
+ static Map<String,Integer> tally(BlockPos built){return s(()->{var r=new TreeMap<String,Integer>();for(var e:lv().getAllEntities())if(e instanceof ItemEntity i&&!i.isRemoved())r.merge(id(i.getItem().getItem()).replace("minecraft:",""),i.getItem().getCount(),Integer::sum);
+   for(var b:all()){for(int k=0;k<2;k++)if(!St.item(b,k).isEmpty())r.merge(id(St.item(b,k).getItem()).replace("minecraft:",""),St.item(b,k).getCount(),Integer::sum);for(var p:BlockPos.betweenClosed(b.getBlockPos().offset(-3,-3,-3),b.getBlockPos().offset(3,3,3)))if(lv().getBlockEntity(p) instanceof BarrelBlockEntity c)for(int k=0;k<27;k++)if(!c.getItem(k).isEmpty())r.merge(id(c.getItem(k).getItem()).replace("minecraft:",""),c.getItem(k).getCount(),Integer::sum);}
+   for(var p:BlockPos.betweenClosed(built,built.offset(9,9,9)))if(lv().getBlockState(p).is(Blocks.STONE))r.merge("stone",1,Integer::sum);r.remove("coal_burnt");return r;});}
+ static void one(String how,String... cmds)throws Exception{cmd("gamerule doTileDrops true");clear();s(()->{for(var b:all())lv().setBlock(b.getBlockPos(),Blocks.AIR.defaultBlockState(),18);return 0;});cmd("kill @e[type=item]");w(300);station();var U=BuiltInRegistries.ITEM.stream().filter(i->id(i).startsWith("schematica:")&&id(i).contains("upgrade")).findFirst().orElseThrow();
+  slot(new ItemStack(Items.COAL,20));s(()->{St.set(st(),1,new ItemStack(U));return 0;});chest(new ItemStack(Items.STONE,64),new ItemStack(Items.STONE,64));s(()->{lv().setBlock(HgPlug.P,StationContent.PLUG.get().defaultBlockState().setValue(PlugBlock.FACING,Direction.WEST),3);return 0;});speed(10);src(stones(100));HgPlug.start();w(1500);
+  s(()->{var f=com.github.lunatrius.schematica.config.ServerConfig.class.getDeclaredField("SPEEDS");f.setAccessible(true);for(var x:(List<?>)f.get(null))((net.neoforged.neoforge.common.ModConfigSpec.IntValue)x).set(10);return 0;});
+  log("{} before {} job {}",how,tally(AT),job()[0]);s(()->{var src=m.getSingleplayerServer().createCommandSourceStack().withPosition(net.minecraft.world.phys.Vec3.atCenterOf(S));for(var x:cmds)m.getSingleplayerServer().getCommands().performPrefixedCommand(src,x);return 0;});w(1200);
+  var t=tally(AT);var where=s(()->{var r=new ArrayList<String>();for(var b:all())r.add(b.getBlockPos().toShortString()+" "+Arrays.toString(St.job(b))+" "+St.status(b));return r;});log("{} after {} stations {}",how,t,where);
+  ok(how+": one station",1,where.size());ok(how+": stones",128,t.getOrDefault("stone",0));ok(how+": upgrades",1,t.getOrDefault(id(U),0));int coal=t.getOrDefault("coal",0);ok(how+": coal "+coal,true,coal<=20&&coal>=18);ok(how+": the print goes on",false,where.toString().contains("null"));
+  speed(10);s(()->{var d=Class.forName("com.github.lunatrius.schematica.station.PrintJob").getDeclaredMethod("deleteEnded",net.minecraft.server.MinecraftServer.class,boolean.class);d.setAccessible(true);d.invoke(null,m.getSingleplayerServer(),true);return 0;});w(3000);ok(how+": its file is still there",true,java.nio.file.Files.exists(HgHack.dir().resolve(s(()->StOps.id(all().getFirst()))+".bin")));shot("move_"+how.replace(" ","_"));log("{} later {} {}",how,tally(AT),s(()->{var r=new ArrayList<String>();for(var b:all())r.add(Arrays.toString(St.job(b))+" "+St.status(b));return r;}));ok(how+": still 128",128,tally(AT).getOrDefault("stone",0));
+  c(()->{m.gui.getChat().clearMessages(false);return 0;});}
+ static void run()throws Exception{world();cmd("gamemode creative @a");String a=(S.getX()-1)+" "+S.getY()+" "+S.getZ(),b=(S.getX()+1)+" "+(S.getY()+1)+" "+S.getZ();
+  one("clone move","clone "+a+" "+b+" "+(S.getX()-1)+" "+S.getY()+" "+(S.getZ()-7)+" replace move");
+  if(net.neoforged.fml.ModList.get().isLoaded("sable")){one("sable","sable assemble area "+a+" "+b);one("sable connected","sable assemble connected "+S.getX()+" "+S.getY()+" "+S.getZ()+" 30");}
+  end();}
+}

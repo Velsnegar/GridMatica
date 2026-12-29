@@ -1,0 +1,20 @@
+package com.github.lunatrius.schematica.client;
+import static com.github.lunatrius.schematica.client.Hg.*;
+import com.github.lunatrius.schematica.client.gui.*;import com.github.lunatrius.schematica.config.*;import com.github.lunatrius.schematica.station.*;
+import net.minecraft.core.*;import net.minecraft.world.item.*;import net.minecraft.client.gui.components.*;import java.util.*;
+class HgNote{static int good,bad;static void ok(String n,boolean b,Object x){if(b)good++;else{bad++;log("BAD "+n+" "+x);}}
+ static List<AbstractWidget> wd()throws Exception{return c(()->m.screen.children().stream().filter(x->x instanceof AbstractWidget).map(x->(AbstractWidget)x).toList());}
+ static void click(AbstractWidget a,double at)throws Exception{c(()->{double x=a.getX()+1+at*(a.getWidth()-2),y=a.getY()+a.getHeight()/2;m.screen.mouseClicked(x,y,0);m.screen.mouseDragged(x,y,0,0,0);m.screen.mouseReleased(x,y,0);return 0;});w(80);}
+ static int op(){return ClientConfig.NOTE_OPACITY.get();}static int sz(){return ClientConfig.NOTE_SIZE.get();}
+ static void set(int o,int z)throws Exception{c(()->{ClientConfig.NOTE_OPACITY.set(o);ClientConfig.NOTE_SIZE.set(z);return 0;});w(250);}
+ static void main()throws Exception{HgUi.lang("pt_br");HgPlug.world();var S=HgPlug.S;c(()->{m.options.hideGui=false;return 0;});HgUi.size(2);cmd("gamemode creative @a");HgPlug.station();
+  cam(S.getX()+.5,S.getY(),S.getZ()+3.5,180,20);s(()->{var i=HgPlug.sp().getInventory();i.clearContent();i.setItem(0,StationContent.WRENCH.toStack());for(int k=0;k<5;k++)i.setItem(k+2,StationContent.UPGRADES.get(k).toStack());return 0;});c(()->{m.player.getInventory().selected=0;while(ClientSchematic.get()!=null)ClientSchematic.unload();return 0;});
+  ok("defaults",op()==50&&sz()==100,op()+" "+sz());w(600);shot("wrench40");set(0,100);shot("wrench0");set(100,150);shot("wrench100_150");set(20,50);shot("wrench20_50");set(50,100);
+  for(var t:new ModScreen.Tab[]{ModScreen.Tab.HOLOGRAMS,ModScreen.Tab.LOAD}){c(()->{m.setScreen(t.open());return 0;});w(300);if(t==ModScreen.Tab.LOAD)shot("tab");var g=wd().stream().filter(x->x.getMessage().getString().equals("Avisos na tela")).toList();ok("one gear",g.size()==1,g.size());var p=c(()->m.screen);click(g.get(0),.5);ok("opens",c(()->m.screen instanceof NotesScreen),c(()->m.screen));
+   var q=wd();ok("four widgets",q.size()==4,q.size());shot("set_"+t.name());click(q.get(0),0);ok("least",op()==0,op());click(q.get(0),1);ok("most",op()==100,op());click(q.get(0),.5);ok("half",op()==50,op());click(q.get(1),0);ok("small",sz()==50,sz());click(q.get(1),1);ok("large",sz()==150,sz());shot("set150_"+t.name());
+   click(q.get(2),.5);ok("reset",op()==50&&sz()==100,op()+" "+sz());click(q.get(1),.7);int k=sz();ok("steps of five",k%5==0&&k>100,k);click(q.get(3),.5);ok("back",c(()->m.screen)==p,c(()->m.screen));w(300);var f=java.nio.file.Files.readString(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("schematica-client.toml"));ok("saved",f.contains("noteSize = "+k),f.contains("noteSize"));set(50,100);}
+  HgUi.size(4);c(()->{m.setScreen(ModScreen.Tab.LOAD.open());return 0;});w(300);click(wd().stream().filter(x->x.getMessage().getString().equals("Avisos na tela")).findFirst().get(),.5);w(200);shot("set_big");c(()->{m.screen.onClose();m.setScreen(null);return 0;});HgUi.size(2);
+  s(()->{var x=StationContent.WAND.toStack();x.set(StationContent.WAND_BLOCK.get(),net.minecraft.resources.ResourceLocation.parse("stone"));HgPlug.sp().getInventory().setItem(0,x);return 0;});w(600);shot("wand40");set(60,75);shot("wand75");set(50,100);
+  s(()->{HgPlug.sp().getInventory().setItem(0,ItemStack.EMPTY);HgWand.lv().setBlock(S.south(),StationContent.PLUG.get().defaultBlockState().setValue(PlugBlock.FACING,Direction.SOUTH),3);return 0;});cam(S.getX()+.5,S.getY(),S.getZ()+4,180,25);w(700);shot("plug40");
+  c(()->{m.options.guiScale().set(5);m.resizeDisplay();return 0;});w(500);shot("icons");HgUi.size(2);HgPlug.clear();c(()->{ClientConfig.NOTE_OPACITY.save();ClientConfig.NOTE_SIZE.save();return 0;});log("NOTE {} good, {} bad",good,bad);}
+}

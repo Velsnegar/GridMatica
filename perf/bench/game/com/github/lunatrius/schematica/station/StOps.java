@@ -1,0 +1,4 @@
+package com.github.lunatrius.schematica.station;
+public class StOps{public static void start(StationBlockEntity s,net.minecraft.server.level.ServerPlayer p,byte[] b,net.minecraft.core.BlockPos at)throws Exception{StJob.start(s,p,b,at);}public static void cancel(StationBlockEntity s){s.act(StationMenu.Action.CANCEL);}
+ public static String id(StationBlockEntity s)throws Exception{var f=StationBlockEntity.class.getDeclaredField("job");f.setAccessible(true);return ((PrintJob)f.get(s)).id.toString();}}
+class StJob{static void start(StationBlockEntity s,net.minecraft.server.level.ServerPlayer p,byte[] b,net.minecraft.core.BlockPos at)throws Exception{var id=java.util.UUID.randomUUID();var j=new PrintJob(id,"qa",at,p.getUUID(),p.getGameProfile().getName(),true);j.data=PrintData.decode(b,1<<24);j.order=PrintOrder.compute(j.data,at);s.start(j);}}
