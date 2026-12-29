@@ -1,0 +1,16 @@
+newmtl emerald
+Kd 1 1 1
+map_Kd #emerald
+
+newmtl gold
+Kd 1 1 1
+map_Kd #gold
+
+newmtl leather
+Kd 1 1 1
+map_Kd #leather
+
+newmtl wood
+Kd 1 1 1
+map_Kd #wood
+

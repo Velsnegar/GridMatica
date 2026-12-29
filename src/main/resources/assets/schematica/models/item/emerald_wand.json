@@ -1,1 +1,21 @@
-{ "parent": "minecraft:item/handheld", "textures": { "layer0": "schematica:item/emerald_wand" } }
+{
+  "loader": "neoforge:obj",
+  "model": "schematica:models/item/staff.obj",
+  "flip_v": true,
+  "render_type": "minecraft:cutout",
+  "gui_light": "front",
+  "automatic_culling": false,
+  "textures": {
+    "particle": "schematica:item/tool_wood", "wood": "schematica:item/tool_wood", "leather": "schematica:item/tool_leather",
+    "gold": "schematica:item/tool_gold", "emerald": "schematica:item/tool_emerald"
+  },
+  "display": {
+    "thirdperson_righthand": { "rotation": [0, -90, 10], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85] },
+    "thirdperson_lefthand": { "rotation": [0, 90, -10], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85] },
+    "firstperson_righthand": { "rotation": [0, -90, -10], "translation": [-0.4, 3.0, 1.13], "scale": [0.42, 0.42, 0.42] },
+    "firstperson_lefthand": { "rotation": [0, 90, 10], "translation": [-0.4, 3.0, 1.13], "scale": [0.42, 0.42, 0.42] },
+    "gui": { "rotation": [10, -15, -45], "scale": [0.8, 0.8, 0.8] },
+    "ground": { "translation": [0, 3, 0], "scale": [0.5, 0.5, 0.5] },
+    "fixed": { "rotation": [0, 180, -45], "scale": [0.8, 0.8, 0.8] }
+  }
+}

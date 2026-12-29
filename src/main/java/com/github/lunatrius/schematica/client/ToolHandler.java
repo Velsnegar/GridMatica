@@ -2,6 +2,7 @@ package com.github.lunatrius.schematica.client;
 
 import com.github.lunatrius.schematica.client.AreaSelection.Part;
 import com.github.lunatrius.schematica.client.gui.Ui;
+import com.github.lunatrius.schematica.client.render.WrenchRenderer;
 import com.github.lunatrius.schematica.config.ClientConfig;
 import com.github.lunatrius.schematica.station.PlugBlock;
 import com.github.lunatrius.schematica.station.WrenchUse;
@@ -58,11 +59,13 @@ public final class ToolHandler {
         }
         if (isActive()) {
             if (minecraft.options.keyAttack.matchesMouse(event.getButton())) {
+                WrenchRenderer.use();
                 primary();
             } else if (minecraft.options.keyUse.matchesMouse(event.getButton())) {
                 if (isWrenching(minecraft)) {
                     return;
                 }
+                WrenchRenderer.use();
                 secondary();
             } else if (minecraft.options.keyPickItem.matchesMouse(event.getButton())) {
                 middle();

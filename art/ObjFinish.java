@@ -27,7 +27,7 @@ public class ObjFinish {
             files.computeIfAbsent(part.name.substring(0, part.name.indexOf('_')), x -> new ArrayList<>()).add(part);
         }
         for (final var file : files.entrySet()) {
-            write(Path.of(args[1]), args[2] + "_" + file.getKey(), file.getValue(), points);
+            write(Path.of(args[1]), args[2] + (file.getKey().equals(args[2]) ? "" : "_" + file.getKey()), file.getValue(), points);
         }
     }
 
@@ -38,7 +38,7 @@ public class ObjFinish {
         int count = 0;
         int faces = 0;
         for (final Part part : parts) {
-            final String material = part.name.substring(part.name.indexOf('_') + 1);
+            final String material = part.name.split("_")[1];
             if (materials.add(material)) {
                 mtl.append("newmtl ").append(material).append("\nKd 1 1 1\nmap_Kd #").append(material).append("\n\n");
             }
@@ -51,8 +51,8 @@ public class ObjFinish {
                 }
             });
             obj.append("o ").append(part.name).append("\nusemtl ").append(material).append('\n');
-            for (final int[] whole : part.faces) {
-                for (final int[] face : split(whole, points)) {
+            for (final int[] face : join(part.faces.stream().flatMap(whole -> split(whole, points).stream()).toList(), points)) {
+                {
                     final double[] n = normal(face, points);
                     final int axis = Math.abs(n[1]) > 0.707 ? 1 : Math.abs(n[0]) > Math.abs(n[2]) ? 0 : 2;
                     final int across = axis == 0 ? 2 : 0;
@@ -79,22 +79,81 @@ public class ObjFinish {
         System.out.println(name + ": " + faces + " faces, " + materials);
     }
 
-    /** The loader only looks at the first four corners of a face. */
+    /** The loader only looks at the first four corners of a face, so larger ones are cut into triangles, one ear after the other. */
     private static List<int[]> split(final int[] face, final List<double[]> points) {
         if (face.length <= 4) {
             return List.of(face);
         }
         final double[] whole = normal(face, points);
+        final List<Integer> left = new ArrayList<>(Arrays.stream(face).boxed().toList());
         final List<int[]> result = new ArrayList<>();
-        for (int i = 1; i + 1 < face.length; i += 2) {
-            final int[] piece = i + 2 < face.length ? new int[] {face[0], face[i], face[i + 1], face[i + 2]} : new int[] {face[0], face[i], face[i + 1]};
-            final double[] n = normal(piece, points);
-            if (n[0] * whole[0] + n[1] * whole[1] + n[2] * whole[2] < 0.99) {
-                throw new IllegalStateException("hollow face, cut it in Sculta");
+        while (left.size() > 3) {
+            boolean found = false;
+            for (int i = 0; i < left.size() && !found; i++) {
+                final int[] ear = {left.get(i), left.get((i + 1) % left.size()), left.get((i + 2) % left.size())};
+                if (turn(ear[0], ear[1], ear[2], whole, points) > 1e-9 && left.stream().noneMatch(p -> p != ear[0] && p != ear[1] && p != ear[2]
+                        && turn(ear[0], ear[1], p, whole, points) >= 0 && turn(ear[1], ear[2], p, whole, points) >= 0 && turn(ear[2], ear[0], p, whole, points) >= 0)) {
+                    result.add(ear);
+                    left.remove((i + 1) % left.size());
+                    found = true;
+                }
             }
-            result.add(piece);
+            if (!found) {
+                throw new IllegalStateException("cannot cut a face");
+            }
+        }
+        result.add(left.stream().mapToInt(Integer::intValue).toArray());
+        return result;
+    }
+
+    /** Two triangles side by side in the same plane become one face with four corners, which is half the work for the game. */
+    private static List<int[]> join(final List<int[]> faces, final List<double[]> points) {
+        final List<int[]> left = new ArrayList<>(faces);
+        final List<int[]> result = new ArrayList<>();
+        while (!left.isEmpty()) {
+            int[] face = left.removeFirst();
+            for (int k = 0; k < left.size() && face.length == 3; k++) {
+                final int[] both = left.get(k).length == 3 ? joined(face, left.get(k), points) : null;
+                if (both != null) {
+                    face = both;
+                    left.remove(k);
+                }
+            }
+            result.add(face);
         }
         return result;
+    }
+
+    private static int[] joined(final int[] one, final int[] other, final List<double[]> points) {
+        final double[] n = normal(one, points);
+        final double[] m = normal(other, points);
+        if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0.99999) {
+            return null;
+        }
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
+                if (one[i] == other[(j + 1) % 3] && one[(i + 1) % 3] == other[j]) {
+                    final int[] all = {one[i], other[(j + 2) % 3], one[(i + 1) % 3], one[(i + 2) % 3]};
+                    for (int c = 0; c < 4; c++) {
+                        if (turn(all[c], all[(c + 1) % 4], all[(c + 2) % 4], n, points) < 1e-6) {
+                            return null;
+                        }
+                    }
+                    return all;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Positive if the three points turn the same way as the face. */
+    private static double turn(final int a, final int b, final int c, final double[] n, final List<double[]> points) {
+        final double[] p = points.get(a);
+        final double[] q = points.get(b);
+        final double[] r = points.get(c);
+        final double[] u = {q[0] - p[0], q[1] - p[1], q[2] - p[2]};
+        final double[] v = {r[0] - p[0], r[1] - p[1], r[2] - p[2]};
+        return (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2];
     }
 
     private static double[] normal(final int[] face, final List<double[]> points) {

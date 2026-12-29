@@ -1,16 +1,19 @@
 # GridMatica: printing wrench (pipe wrench). 1 unit = 1 pixel, Z up, mouth to +X.
-# Part names are <file>_<material>; see art/README.md.
+# Part names are <file>_<material>[_<which>]; see art/README.md. Parts overlap instead of being cut, which needs fewer faces.
 flat()
 # grip, collars, neck, frame and fixed jaw
 body_leather = box(2,2,5.5,at=(0,0,3.75)) | bevel(vertical,0.4)
-body_gold = union([box(2.5,2.5,1,at=(0,0,0.5)), box(2.5,2.5,0.75,at=(0,0,6.875))])
-_neck = box(1.5,1.25,2.25,at=(0,0,8.25))
-_frame = extrude2d([(-2.25,9),(2.25,9),(4.25,10.5),(4.25,11.25),(0.75,11.25),(0.75,10),(-2.25,10)],-1.1,1.1,plane="xz")
-_teeth = [box(0.5,1.6,0.5,at=(1.25+i,0,11.25)) for i in range(3)]
-body_metal = union([_neck,_frame] + _teeth)
+body_gold_cap = box(2.5,2.5,1,at=(0,0,0.5))
+body_gold_collar = box(2.5,2.5,0.75,at=(0,0,6.875))
+body_metal_neck = box(1.5,1.25,2.25,at=(0,0,8.25))
+body_metal_frame = extrude2d([(-2.25,9),(2.25,9),(4.25,10.5),(4.25,11.25),(0.75,11.25),(0.75,10),(-2.25,10)],-1.1,1.1,plane="xz")
+body_metal_tooth1 = box(0.5,1.6,0.5,at=(1.25,0,11.25))
+body_metal_tooth2 = box(0.5,1.6,0.5,at=(2.25,0,11.25))
+body_metal_tooth3 = box(0.5,1.6,0.5,at=(3.25,0,11.25))
 # moving jaw: slides along Z
-_hook = extrude2d([(-1.5,8.25),(-0.25,8.25),(-0.25,13.25),(4.25,13.25),(4.25,14.25),(3,15.5),(-0.75,15.5),(-1.5,14.75)],-0.75,0.75,plane="xz")
-_jteeth = [box(0.5,1.1,0.5,at=(1.25+i,0,13.25)) for i in range(3)]
-jaw_metal = union([_hook] + _jteeth)
+jaw_metal_hook = extrude2d([(-1.5,8.25),(-0.25,8.25),(-0.25,13.25),(4.25,13.25),(4.25,14.25),(3,15.5),(-0.75,15.5),(-1.5,14.75)],-0.75,0.75,plane="xz")
+jaw_metal_tooth1 = box(0.5,1.1,0.5,at=(1.25,0,13.25))
+jaw_metal_tooth2 = box(0.5,1.1,0.5,at=(2.25,0,13.25))
+jaw_metal_tooth3 = box(0.5,1.1,0.5,at=(3.25,0,13.25))
 # knurled nut: turns around X=-0.875, Y=0
-nut_gold = union([box(2.3,2.3,1.25,at=(-0.875,0,10.7),rot=(0,0,30*i)) for i in range(3)])
+nut_gold = extrude2d([((1.55 if i % 2 == 0 else 1.25)*cos(i*pi/8), (1.55 if i % 2 == 0 else 1.25)*sin(i*pi/8)) for i in range(16)],10.075,11.325,plane="xy") | move(-0.875,0,0)

@@ -1,0 +1,18 @@
+# GridMatica: the emerald wand as a staff. 1 unit = 1 pixel, Z up.
+# Part names are <file>_<material>[_<which>]; see art/README.md.
+flat()
+staff_wood_shaft = box(1.5,1.5,15.5,at=(0,0,8.25)) | bevel(vertical,0.35)
+# the crook: a ring that starts on the shaft and stays open, thinner towards its end
+_ang = [-90,-135,-180,-225,-270,-315,-360,-390]
+_wid = [0.8,0.8,0.75,0.75,0.7,0.65,0.55,0.4]
+_out = [((3.4+_wid[i])*cos(_ang[i]*pi/180), 19.8+(3.4+_wid[i])*sin(_ang[i]*pi/180)) for i in range(8)]
+_in = [((3.4-_wid[7-i])*cos(_ang[7-i]*pi/180), 19.8+(3.4-_wid[7-i])*sin(_ang[7-i]*pi/180)) for i in range(8)]
+staff_wood_crook = extrude2d(_out + _in,-0.7,0.7,plane="xz")
+staff_leather = box(1.9,1.9,4.5,at=(0,0,8.25)) | bevel(vertical,0.4)
+staff_gold_ring1 = box(2.3,2.3,0.6,at=(0,0,5.8))
+staff_gold_ring2 = box(2.3,2.3,0.6,at=(0,0,10.7))
+staff_gold_foot = box(2.1,2.1,1,at=(0,0,0.5))
+staff_gold_neck = box(2.2,2.2,1.1,at=(0,0,15.4))
+staff_gold_claw = box(0.7,0.7,1.6,at=(0,0,17.6))
+staff_gold_tip = box(1.5,1.7,1,at=(3.25,0,17.95),rot=(0,30,0))
+staff_emerald = revolve([(0,-2.3),(1.9,-0.6),(1.9,0.6),(0,2.3)],segs=6) | move(0,0,19.9)

@@ -1,6 +1,7 @@
 {
   "loader": "neoforge:composite",
-  "textures": { "particle": "schematica:item/wrench_metal" },
+  "gui_light": "front",
+  "textures": { "particle": "schematica:item/tool_metal" },
   "children": {
     "body": { "parent": "schematica:item/wrench_body" },
     "jaw": { "parent": "schematica:item/wrench_jaw" },

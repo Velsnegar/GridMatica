@@ -2,6 +2,7 @@
   "loader": "neoforge:obj",
   "model": "schematica:models/item/wrench_jaw.obj",
   "flip_v": true,
+  "render_type": "minecraft:cutout",
   "automatic_culling": false,
-  "textures": { "particle": "schematica:item/wrench_metal", "metal": "schematica:item/wrench_metal" }
+  "textures": { "particle": "schematica:item/tool_metal", "metal": "schematica:item/tool_metal" }
 }
