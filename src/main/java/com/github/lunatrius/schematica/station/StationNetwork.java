@@ -117,7 +117,7 @@ public final class StationNetwork {
     }
 
     /**
-     * Where the print head goes next, for everybody near the building.
+     * Where the print head goes next, for everybody near the building. The structure looks the same with every skin.
      *
      * @param ticks how long it takes, or a negative number when the print is over
      */

@@ -4,7 +4,7 @@
   "flip_v": true,
   "automatic_culling": false,
   "textures": {
-    "particle": "schematica:block/print_frame_metal_industrial",
-    "gear": "schematica:block/print_frame_gear_industrial"
+    "particle": "schematica:block/print_frame_metal",
+    "gear": "schematica:block/print_frame_gear"
   }
 }
