@@ -291,6 +291,7 @@
   "schematica.station.notallowed": "Você não pode construir neste modo de jogo.",
   "schematica.station.wait": "O servidor ainda está preparando o último schematic que você enviou.",
   "schematica.station.toobig": "O servidor não aceitou este schematic. Ele pode ser grande demais.",
+  "schematica.station.notsaved": "O servidor não conseguiu preparar este schematic. O log dele diz por quê.",
   "schematica.station.toofar": "O holograma está a mais de %s blocos da central.",
   "schematica.station.empty": "Não há nada para imprimir.",
   "schematica.station.gone": "A central não está mais lá.",

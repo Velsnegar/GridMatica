@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /** Schematics on their way from a player to a station. Each player can only send one at a time. */
 final class Uploads {
@@ -71,22 +72,30 @@ final class Uploads {
         final PrintJob job = new PrintJob(id, upload.start.name(), upload.start.origin(), player.getUUID(), player.getGameProfile().getName(), upload.operator);
         PREPARING.put(player.getUUID(), job);
         CompletableFuture.supplyAsync(() -> {
+            final PrintData data;
             try {
-                final PrintData data = PrintData.decode(all, maxVolume);
-                final int[] order = PrintOrder.compute(data, upload.start.origin());
+                data = PrintData.decode(all, maxVolume);
+            } catch (final IOException e) {
+                throw new CompletionException(e);
+            }
+            final int[] order = PrintOrder.compute(data, upload.start.origin());
+            try {
                 PrintJob.write(player.server, id, all);
-                return new PrintJob.Loaded(data, order);
             } catch (final IOException e) {
                 throw new UncheckedIOException(e);
             }
+            return new PrintJob.Loaded(data, order);
         }, PrintJob.PREPARER).whenCompleteAsync((loaded, error) -> {
             if (player.server.isStopped()) {
                 return; // on the wrong thread, and cleared already
             }
             PREPARING.remove(player.getUUID());
             if (error != null) {
+                // Whoever sent it can do something about its size, but not about a full disk.
+                final boolean notAccepted = error.getCause() instanceof IOException;
                 Schematica.LOGGER.warn("Refused a schematic from {}", player.getGameProfile().getName(), error);
-                refuse(player, Component.translatable("schematica.station.toobig"));
+                job.deleteFile(player.server);
+                refuse(player, Component.translatable(notAccepted ? "schematica.station.toobig" : "schematica.station.notsaved"));
                 return;
             }
             final Component problem = begin(upload, job, loaded);

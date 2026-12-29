@@ -291,6 +291,7 @@
   "schematica.station.notallowed": "You cannot build in this game mode.",
   "schematica.station.wait": "The server is still preparing the last schematic you sent.",
   "schematica.station.toobig": "The server does not accept this schematic. It may be too large.",
+  "schematica.station.notsaved": "The server could not prepare this schematic. Its log says why.",
   "schematica.station.toofar": "The hologram is more than %s blocks away from the station.",
   "schematica.station.empty": "There is nothing to print.",
   "schematica.station.gone": "The station is gone.",
