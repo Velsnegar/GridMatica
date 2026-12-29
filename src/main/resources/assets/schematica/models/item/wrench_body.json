@@ -1,0 +1,7 @@
+{
+  "loader": "neoforge:obj",
+  "model": "schematica:models/item/wrench_body.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": { "particle": "schematica:item/wrench_metal", "metal": "schematica:item/wrench_metal", "gold": "schematica:item/wrench_gold", "leather": "schematica:item/wrench_leather" }
+}
