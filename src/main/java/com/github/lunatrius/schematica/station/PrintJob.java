@@ -206,13 +206,18 @@ final class PrintJob {
 
     private static void deleteFile(final MinecraftServer server, final UUID id) {
         final Path path = file(server, id);
-        Util.ioPool().execute(() -> {
+        final Runnable deletion = () -> {
             try {
                 Files.deleteIfExists(path);
             } catch (final IOException e) {
                 Schematica.LOGGER.warn("Cannot delete {}", path, e);
             }
-        });
+        };
+        if (server.isStopped()) {
+            deletion.run(); // a dedicated server has closed its thread pools by now
+        } else {
+            Util.ioPool().execute(deletion);
+        }
     }
 
     /** Reads the file on another thread. */
