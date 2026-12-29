@@ -230,7 +230,7 @@ public final class CreativePaste {
     }
 
     private void pasteBlock(final BlockPos local) {
-        final BlockState expected = this.schematic.getBlockState(local);
+        final BlockState expected = PrintRules.lasting(this.schematic.getBlockState(local));
         if (expected.isAir() && this.mode != ReplaceMode.SOLID_WITH_EMPTY) {
             return;
         }

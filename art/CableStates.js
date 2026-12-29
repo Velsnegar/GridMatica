@@ -9,15 +9,15 @@ const model = (file, skin, more) => JSON.stringify({ parent: 'minecraft:block/bl
     render_type: 'minecraft:solid', textures: materials(skin), ...more }, null, 2);
 const skins = { industrial: '', futuristic: '_futuristic' };
 for (const skin of Object.values(skins)) {
-    for (const piece of ['core', 'side', 'flange', 'rcore', 'rside', 'rstep', 'rclimb', 'rup']) {
+    for (const piece of ['core', 'side', 'flange', 'rcore', 'rside', 'rstep', 'rdock', 'rclimb', 'rup']) {
         write(`models/block/print_cable_${piece}${skin}`, model('block/print_cable_' + piece, skin));
     }
-    for (const piece of ['rside', 'rstep', 'rclimb']) {
+    for (const piece of ['rside', 'rstep', 'rdock', 'rclimb']) {
         write(`models/block/print_cable_${piece}_rolled${skin}`, model('block/print_cable_' + piece + '_rolled', skin));
     }
 }
 // Block states cannot roll a model, so these lie on the east wall already.
-for (const piece of ['rside', 'rstep', 'rclimb']) {
+for (const piece of ['rside', 'rstep', 'rdock', 'rclimb']) {
     const file = assets + 'models/block/print_cable_' + piece;
     fs.writeFileSync(file + '_rolled.obj', fs.readFileSync(file + '.obj', 'utf8')
         .replace(/^v (\S+) (\S+) /gm, (line, x, y) => `v ${(1 - y).toFixed(6)} ${x} `)
@@ -65,6 +65,7 @@ for (const skin in skins) {
             const key = ['first', 'second', 'third', 'fourth'][i];
             add({ skin, facing: mount, [key]: 'flat' }, 'rside' + roll, skin, x, y);
             add({ skin, facing: mount, [key]: 'step' }, 'rstep' + roll, skin, x, y);
+            add({ skin, facing: mount, [key]: 'dock' }, 'rdock' + roll, skin, x, y);
             add({ skin, facing: mount, [key]: 'climb' }, 'rclimb' + roll, skin, x, y);
         });
     }

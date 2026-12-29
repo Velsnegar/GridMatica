@@ -87,7 +87,7 @@ final class PrintJob {
     }
 
     BlockState target(final BlockState original) {
-        return this.targets.computeIfAbsent(original, key -> StationRules.withoutExtras(PrintRules.target(key)));
+        return this.targets.computeIfAbsent(original, key -> PrintRules.lasting(StationRules.withoutExtras(PrintRules.target(key))));
     }
 
     /** Null for signs and for everything else that has no settings. */

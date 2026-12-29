@@ -3,6 +3,9 @@ package com.github.lunatrius.schematica.schematic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -11,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
@@ -52,6 +56,7 @@ public final class PrintRules {
     /** Fixed when the block is placed; a mistake here can only be mended by breaking the block. */
     private static final Set<String> ORIENTATION = Set.of(
             "facing", "axis", "half", "face", "rotation", "hanging", "orientation", "vertical_direction", "hinge", "attachment", "part", "type");
+    private static final TagKey<Block> LEAVES = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("gridmatica", "lasting_leaves"));
     private static final List<IntegerProperty> AMOUNTS = List.of(BlockStateProperties.CANDLES, BlockStateProperties.LAYERS,
             BlockStateProperties.PICKLES, BlockStateProperties.EGGS, BlockStateProperties.FLOWER_AMOUNT);
     private static final Map<BlockState, Map<Item, Integer>> COSTS = new ConcurrentHashMap<>();
@@ -63,6 +68,12 @@ public final class PrintRules {
     /** The block to place for this one: farmland and paths are made from dirt afterwards. */
     public static BlockState target(final BlockState state) {
         return state.is(Blocks.FARMLAND) || state.is(Blocks.DIRT_PATH) ? Blocks.DIRT.defaultBlockState() : state;
+    }
+
+    /** Leaves without their tree would decay. This is what the game does as well with leaves that a player places. */
+    public static BlockState lasting(final BlockState state) {
+        return state.hasProperty(BlockStateProperties.PERSISTENT) && (state.getBlock() instanceof LeavesBlock || state.is(LEAVES))
+                ? state.setValue(BlockStateProperties.PERSISTENT, true) : state;
     }
 
     /**

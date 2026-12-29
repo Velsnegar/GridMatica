@@ -1,6 +1,6 @@
 # GridMatica: the cables. 1 unit = 1 pixel, Z up, north is +Y.
 # Part names are <file>_<material>[_<which>]; see art/README.md. The first word is the piece:
-# core, side, flange: the loose cable. rcore, rside, rclimb, rup: the one that lies on a surface, here on the ground.
+# core, side, flange: the loose cable. rcore, rside, rstep, rdock, rclimb, rup: the one that lies on a surface, here on the ground.
 flat()
 core_core = box(5,5,5,at=(0,0,8))
 core_ring_stud = box(2,2,5.5,at=(0,0,8))
@@ -32,6 +32,18 @@ rstep_ring_collar = box(5.6,1,5.6,at=(0,7.4,8))
 rstep_ring_clamp = box(5.4,1.5,4.2,at=(0,5.8,2.1))
 rstep_ring_foot = box(8,1.5,1,at=(0,5.8,0.5))
 rstep_core_bolts = box(0.8,0.8,1.4,at=[(-3.3,5.8,0.7),(3.3,5.8,0.7)])
+# from the ground up to a station or a chest
+rdock_tube_floor = box(4,2.5,3.4,at=(0,3.75,1.7))
+rdock_tube_rise = box(4,3.5,10,at=(0,6.25,5))
+rdock_line_floor = box(1,2.5,3.6,at=(0,3.75,1.8))
+rdock_core_foot = box(5,4,3.9,at=(0,6,1.95))
+rdock_core_bend = box(5,4,5,at=(0,6,8))
+rdock_plate = box(8,2,8,at=(0,8,8))
+rdock_ring_collar = box(6,1,6,at=(0,6.6,8))
+rdock_ring_rivets = box(1,2.1,1,at=[(-3,7.9,5),(3,7.9,5),(-3,7.9,11),(3,7.9,11)])
+rdock_ring_clamp = box(5.4,1.5,4.2,at=(0,5.3,2.1))
+rdock_ring_foot = box(8,1.5,1,at=(0,5.3,0.5))
+rdock_core_bolts = box(0.8,0.8,1.4,at=[(-3.3,5.3,0.7),(3.3,5.3,0.7)])
 # from the ground up the wall
 rclimb_tube_floor = box(4,3,3.4,at=(0,4,1.7))
 rclimb_tube_wall = box(4,3.4,13,at=(0,6.3,9.5))

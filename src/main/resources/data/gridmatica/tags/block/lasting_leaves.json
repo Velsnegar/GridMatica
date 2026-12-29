@@ -1,0 +1,33 @@
+{
+  "values": [
+    "#minecraft:leaves",
+    {
+      "id": "quark:ancient_leaves",
+      "required": false
+    },
+    {
+      "id": "quark:blue_blossom_leaves",
+      "required": false
+    },
+    {
+      "id": "quark:lavender_blossom_leaves",
+      "required": false
+    },
+    {
+      "id": "quark:orange_blossom_leaves",
+      "required": false
+    },
+    {
+      "id": "quark:red_blossom_leaves",
+      "required": false
+    },
+    {
+      "id": "quark:yellow_blossom_leaves",
+      "required": false
+    },
+    {
+      "id": "#tconstruct:slimy_leaves",
+      "required": false
+    }
+  ]
+}
