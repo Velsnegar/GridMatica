@@ -17,6 +17,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -65,7 +66,7 @@ import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 /** Builds a schematic block by block, with the items and the fuel it reaches through its cables. */
-public class StationBlockEntity extends BlockEntity implements MenuProvider {
+public class StationBlockEntity extends BlockEntity implements Clearable, MenuProvider {
     static final int FUEL_SLOT = 0;
     static final int UPGRADE_SLOT = 1;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -275,6 +276,18 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
             setChanged();
         }
         releaseChunks();
+    }
+
+    /** Something carries the station away, with a copy of all that is in it. What is left behind must be empty. The copy goes on with the print. */
+    @Override
+    public void clearContent() {
+        endJob();
+        for (int slot = 0; slot < this.items.getSlots(); slot++) {
+            this.items.setStackInSlot(slot, ItemStack.EMPTY);
+        }
+        this.heat = 0;
+        this.heatRest = 0;
+        setChanged();
     }
 
     void onBroken() {

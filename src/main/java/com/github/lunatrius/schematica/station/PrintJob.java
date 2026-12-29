@@ -217,6 +217,7 @@ final class PrintJob {
 
     /** Reads the file on another thread. */
     CompletableFuture<Loaded> read(final MinecraftServer server) {
+        ENDED.remove(this.id); // a station that was carried away goes on with it
         final Path path = file(server, this.id);
         return CompletableFuture.supplyAsync(() -> {
             try {
