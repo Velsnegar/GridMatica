@@ -1,14 +1,18 @@
+newmtl caps
+Kd 1 1 1
+map_Kd #caps
+
 newmtl dark
 Kd 1 1 1
 map_Kd #dark
 
+newmtl emblem
+Kd 1 1 1
+map_Kd #emblem
+
 newmtl glass
 Kd 1 1 1
 map_Kd #glass
-
-newmtl gold
-Kd 1 1 1
-map_Kd #gold
 
 newmtl metal
 Kd 1 1 1
@@ -18,9 +22,9 @@ newmtl panel
 Kd 1 1 1
 map_Kd #panel
 
-newmtl symbol
+newmtl rim
 Kd 1 1 1
-map_Kd #symbol
+map_Kd #rim
 
 newmtl wood
 Kd 1 1 1

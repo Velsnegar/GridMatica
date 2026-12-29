@@ -31,7 +31,7 @@ public class HitchBlock extends DirectionalKineticBlock implements IBE<HitchBloc
 
     static {
         for (final Direction front : Direction.values()) {
-            SHAPES[front.ordinal()] = Shapes.or(slab(front, 2, 3, 13), slab(front, 3, 13, 16), slab(front, 4, 2, 3), slab(front, 6, 0, 2));
+            SHAPES[front.ordinal()] = Shapes.or(slab(front, 2.75, 6, 13.75), slab(front, 3.5, 13.75, 16), slab(front, 4, 4, 6), slab(front, 6, 0, 4));
         }
     }
 
@@ -41,10 +41,10 @@ public class HitchBlock extends DirectionalKineticBlock implements IBE<HitchBloc
     }
 
     /** A box around the axis, from one distance to another behind the front. */
-    private static VoxelShape slab(final Direction front, final int edge, final int from, final int to) {
+    private static VoxelShape slab(final Direction front, final double edge, final double from, final double to) {
         final boolean positive = front.getAxisDirection() == Direction.AxisDirection.POSITIVE;
-        final int low = positive ? 16 - to : from;
-        final int high = positive ? 16 - from : to;
+        final double low = positive ? 16 - to : from;
+        final double high = positive ? 16 - from : to;
         return switch (front.getAxis()) {
             case X -> box(low, edge, edge, high, 16 - edge, 16 - edge);
             case Y -> box(edge, low, edge, 16 - edge, high, 16 - edge);

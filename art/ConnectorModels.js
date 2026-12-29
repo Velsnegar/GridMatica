@@ -1,9 +1,9 @@
 // Writes the models of the liquid plug and the rotation hitch. node art/ConnectorModels.js, from the root of the project
 const fs = require('fs');
-const station = name => 'schematica:block/print_station_' + name;
+const station = name => 'schematica:block/' + (name.startsWith('connector_') ? '' : 'print_station_') + name;
 const looks = {
-    '': { wood: 'industrial_wood', panel: 'industrial_panel', emblem: 'industrial_emblem', metal: 'industrial_metal', gold: 'industrial_gold', symbol: 'industrial_gold', dark: 'lamp_off' },
-    _futuristic: { wood: 'futuristic_white', panel: 'futuristic_panel', emblem: 'futuristic_gray', metal: 'futuristic_white', gold: 'futuristic_gray', symbol: 'futuristic_cyan', dark: 'futuristic_screen' },
+    '': { wood: 'industrial_wood', panel: 'connector_leather', emblem: 'connector_brass', metal: 'industrial_metal', caps: 'connector_iron', rim: 'connector_brass', symbol: 'industrial_emblem', dark: 'lamp_off' },
+    _futuristic: { wood: 'futuristic_white', panel: 'futuristic_panel', emblem: 'futuristic_gray', metal: 'futuristic_white', caps: 'futuristic_gray', rim: 'futuristic_cyan', symbol: 'futuristic_cyan', dark: 'futuristic_screen' },
 };
 const write = (name, value) => fs.writeFileSync(`src/main/resources/assets/schematica/models/block/${name}.json`, JSON.stringify(value, null, 2) + '\n');
 for (const look in looks) {

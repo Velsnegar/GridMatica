@@ -5,13 +5,14 @@
   "flip_v": true,
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "schematica:block/print_station_industrial_panel",
+    "particle": "schematica:block/connector_leather",
     "wood": "schematica:block/print_station_industrial_wood",
-    "panel": "schematica:block/print_station_industrial_panel",
-    "emblem": "schematica:block/print_station_industrial_emblem",
+    "panel": "schematica:block/connector_leather",
+    "emblem": "schematica:block/connector_brass",
     "metal": "schematica:block/print_station_industrial_metal",
-    "gold": "schematica:block/print_station_industrial_gold",
-    "symbol": "schematica:block/print_station_industrial_gold",
+    "caps": "schematica:block/connector_iron",
+    "rim": "schematica:block/connector_brass",
+    "symbol": "schematica:block/print_station_industrial_emblem",
     "dark": "schematica:block/print_station_lamp_off",
     "glass": "schematica:block/liquid_plug_glass"
   }

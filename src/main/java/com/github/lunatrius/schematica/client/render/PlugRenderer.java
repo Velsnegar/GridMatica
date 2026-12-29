@@ -29,9 +29,10 @@ import java.util.List;
 
 /** The liquid behind the window of a plug, and what it is good for beside the crosshair. */
 public final class PlugRenderer implements BlockEntityRenderer<PlugBlockEntity> {
-    /** How far the liquid is from the edge of the block: along the axis, and beside it. */
-    private static final float ALONG = 5.12F / 16;
-    private static final float BESIDE = 3.1F / 16;
+    /** Where the liquid is in the block: from the front to the back, and how far from the edge beside the axis. */
+    private static final float FRONT = 7.85F / 16;
+    private static final float BACK = 11.75F / 16;
+    private static final float BESIDE = 3.55F / 16;
     /** A little liquid can still be seen. */
     private static final float LEAST = 0.12F;
 
@@ -52,12 +53,14 @@ public final class PlugRenderer implements BlockEntityRenderer<PlugBlockEntity> 
         final int glow = liquid.getFluidType().getLightLevel(liquid);
         final int brightness = LightTexture.pack(Math.max(LightTexture.block(light), glow), LightTexture.sky(light));
 
-        final Direction.Axis axis = state.getValue(PlugBlock.FACING).getAxis();
+        final Direction front = state.getValue(PlugBlock.FACING);
+        final Direction.Axis axis = front.getAxis();
+        final boolean positive = front.getAxisDirection() == Direction.AxisDirection.POSITIVE;
         final float[] from = new float[3];
         final float[] to = new float[3];
         for (final Direction.Axis each : Direction.Axis.values()) {
-            from[each.ordinal()] = each == axis ? ALONG : BESIDE;
-            to[each.ordinal()] = 1 - from[each.ordinal()];
+            from[each.ordinal()] = each != axis ? BESIDE : positive ? 1 - BACK : FRONT;
+            to[each.ordinal()] = each != axis ? 1 - BESIDE : positive ? 1 - FRONT : BACK;
         }
         to[1] = Mth.lerp(Math.max(LEAST, view.level()), from[1], to[1]);
         final VertexConsumer buffer = buffers.getBuffer(Sheets.translucentCullBlockSheet());
