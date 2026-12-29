@@ -268,7 +268,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
     /** What was built stays. */
     private void endJob() {
         if (this.job != null) {
-            this.job.deleteFile(level().getServer());
+            this.job.end(level().getServer());
             sendFrame(this.worldPosition, -1);
             this.job = null;
             this.lastFrame = null;

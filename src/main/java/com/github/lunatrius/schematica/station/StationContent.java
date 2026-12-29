@@ -32,6 +32,7 @@ import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -142,7 +143,9 @@ public final class StationContent {
             WandSwap.clear();
             Uploads.clear(event.getServer());
             Drops.forget();
+            PrintJob.deleteEnded(event.getServer(), true);
         });
+        NeoForge.EVENT_BUS.addListener((final ServerTickEvent.Post event) -> PrintJob.deleteEnded(event.getServer(), false));
         NeoForge.EVENT_BUS.addListener((final OnDatapackSyncEvent event) -> Drops.forget());
         // The first one takes much longer than all others, which is better now than while somebody plays.
         NeoForge.EVENT_BUS.addListener((final ServerStartedEvent event) -> FakePlayerFactory.getMinecraft(event.getServer().overworld()));

@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -41,6 +42,8 @@ final class PrintJob {
     /** The game saves everything every 6000 ticks, so what is older than this is surely in the world. */
     private static final int SAVED_AFTER_TICKS = 6600;
     private static final int MARK_TICKS = 200;
+    /** The files of prints that are over, and since when. After a crash the world may be older than the end of the print. */
+    private static final Map<UUID, Integer> ENDED = new HashMap<>();
 
     final UUID id;
     final String name;
@@ -180,9 +183,29 @@ final class PrintJob {
         Files.write(path, bytes);
     }
 
+    /** Deletes the file as soon as the world without this print is surely saved. */
+    void end(final MinecraftServer server) {
+        ENDED.put(this.id, server.getTickCount());
+    }
+
+    /** @param stopped whether the world was saved as a whole just now */
+    static void deleteEnded(final MinecraftServer server, final boolean stopped) {
+        ENDED.entrySet().removeIf(ended -> {
+            if (!stopped && server.getTickCount() - ended.getValue() < SAVED_AFTER_TICKS) {
+                return false;
+            }
+            deleteFile(server, ended.getKey());
+            return true;
+        });
+    }
+
     /** What it built stays. */
     void deleteFile(final MinecraftServer server) {
-        final Path path = file(server, this.id);
+        deleteFile(server, this.id);
+    }
+
+    private static void deleteFile(final MinecraftServer server, final UUID id) {
+        final Path path = file(server, id);
         Util.ioPool().execute(() -> {
             try {
                 Files.deleteIfExists(path);
