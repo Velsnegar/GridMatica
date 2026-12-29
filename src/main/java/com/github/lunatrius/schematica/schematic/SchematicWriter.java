@@ -1,5 +1,6 @@
 package com.github.lunatrius.schematica.schematic;
 
+import com.github.lunatrius.schematica.FileMoves;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
@@ -14,7 +15,6 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.zip.GZIPOutputStream;
@@ -37,7 +37,7 @@ public final class SchematicWriter {
             try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(temporary))))) {
                 write(schematic, out);
             }
-            Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+            FileMoves.replace(temporary, path);
         } finally {
             Files.deleteIfExists(temporary);
         }

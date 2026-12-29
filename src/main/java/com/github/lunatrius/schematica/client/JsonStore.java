@@ -1,5 +1,6 @@
 package com.github.lunatrius.schematica.client;
 
+import com.github.lunatrius.schematica.FileMoves;
 import com.github.lunatrius.schematica.Schematica;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -42,7 +43,7 @@ final class JsonStore<V> {
             // Written beside it first, so that a crash cannot leave half a file.
             final Path temporary = beside(".tmp");
             Files.writeString(temporary, GSON.toJson(all, this.type.getType()));
-            Files.move(temporary, this.file, StandardCopyOption.REPLACE_EXISTING);
+            FileMoves.replace(temporary, this.file);
         } catch (final IOException e) {
             Schematica.LOGGER.error("Cannot save {}", this.file, e);
         }
