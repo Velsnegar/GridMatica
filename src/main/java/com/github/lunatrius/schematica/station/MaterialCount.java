@@ -66,7 +66,7 @@ final class MaterialCount {
             if (StationRules.isDone(state, current) || state.getBlock() instanceof BaseRailBlock && !this.rails.add(index)) {
                 return;
             }
-            cost = StationRules.cost(state, current, this.job.settings(level, index));
+            cost = Drops.atLeast(level, state, StationRules.cost(state, current, this.job.settings(level, index)));
         }
         cost.forEach((item, count) -> this.counting.merge(item, count, Integer::sum));
     }

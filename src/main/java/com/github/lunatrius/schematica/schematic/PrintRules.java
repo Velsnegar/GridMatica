@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -57,8 +58,8 @@ public final class PrintRules {
     private static final Set<String> ORIENTATION = Set.of(
             "facing", "axis", "half", "face", "rotation", "hanging", "orientation", "vertical_direction", "hinge", "attachment", "part", "type");
     private static final TagKey<Block> LEAVES = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("gridmatica", "lasting_leaves"));
-    private static final List<IntegerProperty> AMOUNTS = List.of(BlockStateProperties.CANDLES, BlockStateProperties.LAYERS,
-            BlockStateProperties.PICKLES, BlockStateProperties.EGGS, BlockStateProperties.FLOWER_AMOUNT);
+    /** How many are in one block. By name, because other mods bring properties of their own for the same. */
+    private static final Set<String> AMOUNTS = Set.of("candles", "layers", "pickles", "eggs", "flower_amount");
     private static final Map<BlockState, Map<Item, Integer>> COSTS = new ConcurrentHashMap<>();
     private static final Map<BlockState, Map<Item, Integer>> MATERIALS = new ConcurrentHashMap<>();
     private static final Map<BlockState, Boolean> ALONE = new ConcurrentHashMap<>();
@@ -131,11 +132,12 @@ public final class PrintRules {
             return Map.of();
         }
         int count = 1;
-        if (state.getOptionalValue(BlockStateProperties.SLAB_TYPE).orElse(null) == SlabType.DOUBLE) {
-            count = 2;
-        }
-        for (final IntegerProperty amount : AMOUNTS) {
-            count = Math.max(count, state.getOptionalValue(amount).orElse(1));
+        for (final Property<?> property : state.getProperties()) {
+            if (property instanceof IntegerProperty amount && AMOUNTS.contains(property.getName())) {
+                count = Math.max(count, state.getValue(amount));
+            } else if (property.getName().equals("type") && state.getValue(property) instanceof StringRepresentable type && type.getSerializedName().equals("double")) {
+                count = Math.max(count, 2); // slabs, standing ones of other mods as well
+            }
         }
         if (state.getBlock() instanceof VineBlock || state.getBlock() instanceof MultifaceBlock) {
             count = Math.max(1, (int) PipeBlock.PROPERTY_BY_DIRECTION.values().stream().filter(face -> state.getOptionalValue(face).orElse(false)).count());

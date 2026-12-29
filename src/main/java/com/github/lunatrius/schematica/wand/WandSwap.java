@@ -2,6 +2,7 @@ package com.github.lunatrius.schematica.wand;
 
 import com.github.lunatrius.schematica.config.ServerConfig;
 import com.github.lunatrius.schematica.schematic.PrintRules;
+import com.github.lunatrius.schematica.station.Drops;
 import com.github.lunatrius.schematica.station.StationContent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -107,14 +108,14 @@ public final class WandSwap {
                 continue;
             }
             final BlockEntity blockEntity = level.getBlockEntity(pos);
-            final ItemStack original = items(before).getFirst();
+            final ItemStack original = items(level, before).getFirst();
             if (blockEntity != null) {
                 original.applyComponents(blockEntity.collectComponents());
             }
             final float hardness = before.getDestroySpeed(level, pos);
             final List<ItemStack> dropped = free ? List.of() : WandRules.drops(player, pos, before, wand);
             final CompoundTag sign = blockEntity instanceof SignBlockEntity ? blockEntity.saveWithoutMetadata(level.registryAccess()) : null;
-            final List<ItemStack> placed = items(after);
+            final List<ItemStack> placed = items(level, after);
             if (!free && !take(player, placed)) {
                 missing = true;
                 continue;
@@ -306,9 +307,9 @@ public final class WandSwap {
     // Items
 
     /** Two for a double slab, so that nothing is gained or lost. */
-    private static List<ItemStack> items(final BlockState state) {
+    private static List<ItemStack> items(final ServerLevel level, final BlockState state) {
         final List<ItemStack> items = new ArrayList<>();
-        PrintRules.cost(state).forEach((item, count) -> items.add(new ItemStack(item, count)));
+        Drops.atLeast(level, state, PrintRules.cost(state)).forEach((item, count) -> items.add(new ItemStack(item, count)));
         return items;
     }
 

@@ -621,7 +621,7 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         }
         final ModdedBlocks.Settings settings = this.job.settings(world, index);
         final Map<Item, Integer> cost = belt ? Belts.cost(parts.stream().map(Part::pos).toList(), at -> stateAt(parts, at), world::getBlockState)
-                : StationRules.cost(expected, current, settings);
+                : Drops.atLeast(world, expected, StationRules.cost(expected, current, settings));
 
         final Fluid liquidNeeded = belt ? null : StationRules.liquid(expected, current, cost);
         final PlugBlockEntity plug = plugWith(liquidNeeded);

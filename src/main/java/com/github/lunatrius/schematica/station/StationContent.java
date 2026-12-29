@@ -29,6 +29,7 @@ import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
@@ -140,7 +141,9 @@ public final class StationContent {
         NeoForge.EVENT_BUS.addListener((final ServerStoppedEvent event) -> {
             WandSwap.clear();
             Uploads.clear(event.getServer());
+            Drops.forget();
         });
+        NeoForge.EVENT_BUS.addListener((final OnDatapackSyncEvent event) -> Drops.forget());
         // The first one takes much longer than all others, which is better now than while somebody plays.
         NeoForge.EVENT_BUS.addListener((final ServerStartedEvent event) -> FakePlayerFactory.getMinecraft(event.getServer().overworld()));
     }
