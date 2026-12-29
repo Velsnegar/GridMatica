@@ -62,7 +62,7 @@ public class SaveScreen extends ModScreen {
 
         final String oldName = this.name == null ? "" : this.name.getValue();
         final int labelWidth = this.font.width(NAME) + 6;
-        this.name = addRenderableWidget(new EditBox(this.font, this.x + labelWidth, this.y + 128, this.w - labelWidth, 18, NAME));
+        this.name = addRenderableWidget(new UiField(this.font, this.x + labelWidth, this.y + 128, this.w - labelWidth, 18, NAME));
         this.name.setMaxLength(100);
         this.name.setFilter(text -> text.chars().noneMatch(c -> c < ' ' || "\\/:*?\"<>|".indexOf(c) >= 0));
         this.save = addRenderableWidget(new UiButton(right(), bottom() - 20, half(), 20, SAVE, this::save).fill(Ui.GO));
@@ -145,7 +145,7 @@ public class SaveScreen extends ModScreen {
         label(graphics, Component.translatable("schematica.gui.point.blue"), left(Part.CORNER_2), this.y + 14, Ui.BLUE);
         for (final Part corner : CORNERS) {
             for (int i = 0; i < ControlScreen.AXES.length; i++) {
-                graphics.drawString(this.font, ControlScreen.AXES[i], left(corner) + 1, this.y + 30 + i * 21, ControlScreen.AXIS_COLORS[i]);
+                Ui.ink(graphics, this.font, ControlScreen.AXES[i], left(corner) + 1, this.y + 30 + i * 21, ControlScreen.AXIS_COLORS[i]);
             }
         }
         final BoundingBox box = AreaSelection.getBox();

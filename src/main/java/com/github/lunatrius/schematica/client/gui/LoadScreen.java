@@ -48,8 +48,8 @@ public class LoadScreen extends ModScreen {
     @Override
     void initContent() {
         final String text = this.search == null ? "" : this.search.getValue();
-        this.search = addRenderableWidget(new EditBox(this.font, this.x, this.y, this.w, 16, Component.translatable("schematica.gui.search")));
-        this.search.setHint(Component.translatable("schematica.gui.search").withColor(Ui.FAINT));
+        this.search = addRenderableWidget(new UiField(this.font, this.x, this.y, this.w, 16, Component.translatable("schematica.gui.search")));
+        this.search.setHint(Component.translatable("schematica.gui.search").withColor(Ui.LIGHT_FAINT));
         this.search.setValue(text);
         this.search.setResponder(value -> this.list.fill());
         final FileList before = this.list;
@@ -141,7 +141,7 @@ public class LoadScreen extends ModScreen {
         final Path place = this.root.getParent() == null ? this.directory : this.root.getParent().relativize(this.directory);
         Ui.text(graphics, this.font, Component.literal(place.toString().replace('\\', '/') + "/"), this.x, this.y + 21, this.w, Ui.DIM);
         if (this.list.children().isEmpty()) {
-            graphics.drawCenteredString(this.font, Component.translatable(this.files.isEmpty() ? "schematica.gui.emptyfolder" : "schematica.gui.nothingfound"),
+            Ui.centered(graphics, this.font, Component.translatable(this.files.isEmpty() ? "schematica.gui.emptyfolder" : "schematica.gui.nothingfound"),
                     this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
         }
     }
@@ -184,12 +184,12 @@ public class LoadScreen extends ModScreen {
                 protected void renderWidget(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
                     final boolean chosen = LoadScreen.this.list.getSelected() == FileEntry.this;
                     if (chosen || isHoveredOrFocused()) {
-                        Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), chosen ? 0xFF2A5B8F : Ui.BUTTON, chosen ? Ui.ACCENT : Ui.LINE);
+                        Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), chosen ? Ui.ROW_CHOSEN : Ui.ROW_HOVER, chosen ? Ui.BRASS : Ui.LINE);
                     }
                     final var font = LoadScreen.this.font;
                     graphics.renderItem(FileEntry.this.icon, getX() + 2, getY() + 1);
                     final String detail = file.isDirectory ? "" : size(file.bytes);
-                    graphics.drawString(font, detail, getRight() - 4 - font.width(detail), getY() + 6, Ui.DIM);
+                    Ui.ink(graphics, font, detail, getRight() - 4 - font.width(detail), getY() + 6, Ui.DIM);
                     Ui.text(graphics, font, getMessage(), getX() + 22, getY() + 6, getWidth() - 32 - font.width(detail), Ui.TEXT);
                 }
             };

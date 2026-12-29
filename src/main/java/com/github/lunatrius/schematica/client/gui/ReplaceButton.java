@@ -30,7 +30,7 @@ final class ReplaceButton extends UiButton {
         final int top = getY() + 4;
         graphics.renderItem(WORLD, left, top);
         if (this.mode == ReplaceMode.KEEP_SOLID) {
-            Ui.glyph(graphics, Ui.CROSS, left + 21, top + 5, 0xFF000000 | Ui.RED);
+            Ui.glyph(graphics, Ui.CROSS, left + 21, top + 5, 0xFF000000 | Ui.LIGHT_RED);
         } else {
             Ui.glyph(graphics, Ui.ARROW, left + 21, top + 5, 0xFFFFFFFF);
         }
@@ -42,7 +42,7 @@ final class ReplaceButton extends UiButton {
             }
             case SOLID_WITH_EMPTY -> {
                 for (int i = 0; i < 14; i += 4) {
-                    final int color = 0xFFB9C6DC;
+                    final int color = 0xFF000000 | Ui.LIGHT_DIM;
                     graphics.fill(left + 35 + i, top + 1, left + 37 + i, top + 2, color);
                     graphics.fill(left + 35 + i, top + 14, left + 37 + i, top + 15, color);
                     graphics.fill(left + 35, top + 1 + i, left + 36, top + 3 + i, color);

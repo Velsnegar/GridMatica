@@ -290,8 +290,7 @@ public final class WandClient {
         final GuiGraphics graphics = event.getGuiGraphics();
         final int left = block == Blocks.AIR ? 11 : 31;
         final int width = lines.stream().mapToInt(minecraft.font::width).max().orElse(0);
-        Ui.box(graphics, 4, 4, left + width + 2, lines.size() * 11 + 7, 0xB01B212C, 0xB00A0D13);
-        graphics.fill(5, 5, 7, lines.size() * 11 + 10, 0xFF2FBF6B);
+        Ui.note(graphics, 4, 4, left + width + 2, lines.size() * 11 + 7, 0xFF2FBF6B);
         if (block != Blocks.AIR) {
             graphics.renderItem(new ItemStack(block), 11, 8);
         }

@@ -135,7 +135,7 @@ public class PrintScreen extends ModScreen {
         }
         label(graphics, Component.translatable("schematica.gui.existingblocks"), this.x, this.y, Ui.DIM);
         final ReplaceMode mode = ClientConfig.REPLACE_MODE.get();
-        graphics.drawWordWrap(this.font, mode.getDescription(), this.x, this.y + 39, this.w, 0xFF000000 | (mode == ReplaceMode.SOLID_WITH_EMPTY ? Ui.YELLOW : 0xD5DDEB));
+        graphics.drawWordWrap(this.font, mode.getDescription(), this.x, this.y + 39, this.w, 0xFF000000 | (mode == ReplaceMode.SOLID_WITH_EMPTY ? Ui.YELLOW : Ui.TEXT));
 
         final int top = this.y + 82;
         final int width = (this.w - 3 * GAP) / 4;
@@ -169,8 +169,8 @@ public class PrintScreen extends ModScreen {
         final int left = this.x + index * (width + GAP);
         Ui.box(graphics, left, top, width, 24, Ui.INSET, Ui.LINE);
         final int count = this.estimate == null ? -1 : this.estimate.get(decision);
-        graphics.drawCenteredString(this.font, count < 0 ? "..." : Ui.number(count), left + width / 2, top + 3, count <= 0 ? Ui.FAINT : color);
-        graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.estimate." + key), left + width / 2, top + 13, Ui.DIM);
+        Ui.centered(graphics, this.font, Component.literal(count < 0 ? "..." : Ui.number(count)), left + width / 2, top + 3, count <= 0 ? Ui.FAINT : color);
+        Ui.centered(graphics, this.font, Component.translatable("schematica.gui.estimate." + key), left + width / 2, top + 13, Ui.DIM);
     }
 
     private ReplaceButton modeButton(final int left, final int width, final ReplaceMode mode) {

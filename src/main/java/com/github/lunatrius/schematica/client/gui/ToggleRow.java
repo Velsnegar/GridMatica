@@ -18,10 +18,10 @@ class ToggleRow extends UiButton {
     @Override
     protected void renderWidget(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
         final boolean lit = this.active && isHoveredOrFocused();
-        Ui.box(graphics, getX(), getY() + 1, 11, 11, isSelected() ? 0xFF2A5B8F : Ui.INSET, lit ? 0xFF9DB4DA : isSelected() ? Ui.ACCENT : Ui.LINE);
+        Ui.box(graphics, getX(), getY() + 1, 11, 11, isSelected() ? Ui.BUTTON_CHOSEN : Ui.INSET, lit ? Ui.ACCENT : isSelected() ? Ui.EDGE : Ui.LINE);
         if (isSelected()) {
             Ui.glyph(graphics, Ui.CHECK, getX() + 1, getY() + 3, 0xFFFFFFFF);
         }
-        Ui.text(graphics, Minecraft.getInstance().font, getMessage(), getX() + 16, getY() + 3, getWidth() - 16, !this.active ? Ui.FAINT : lit ? Ui.TEXT : 0xD5DDEB);
+        Ui.text(graphics, Minecraft.getInstance().font, getMessage(), getX() + 16, getY() + 3, getWidth() - 16, !this.active ? Ui.FAINT : lit ? Ui.BLUE : Ui.TEXT);
     }
 }

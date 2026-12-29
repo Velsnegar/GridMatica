@@ -32,6 +32,8 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     private static final int LEFT = 38;
     private static final int RIGHT = 228;
     private static final int WIDTH = 236;
+    /** How wide the cover is around the page. */
+    private static final int PAGE = ModScreen.PAGE;
     /** The list of materials and what to do with blocks in the way. Left out if the window is too small for it. */
     private static final int SIDE = WIDTH + 4;
     private static final int SIDE_WIDTH = 134;
@@ -71,7 +73,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
         this.imageWidth = side ? SIDE + SIDE_WIDTH : WIDTH;
         super.init();
         if (side) {
-            initSide(this.leftPos + SIDE + 5);
+            initSide(this.leftPos + SIDE + 8);
         }
         final int x = this.leftPos + LEFT;
         final int y = this.topPos + 104;
@@ -86,7 +88,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
     }
 
     private void initSide(final int x) {
-        final int width = (SIDE_WIDTH - 12) / 2;
+        final int width = (SIDE_WIDTH - 18) / 2;
         final int y = this.topPos + 143;
         for (final ReplaceMode mode : ReplaceMode.values()) {
             final int i = mode.ordinal();
@@ -95,7 +97,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
             addRenderableWidget(new ReplaceButton(x + i % 2 * (width + 2), y + i / 2 * (ReplaceButton.HEIGHT + 2), width, mode, tooltip,
                     () -> status() != null && status().mode() == mode, () -> send(Action.of(mode))));
         }
-        addRenderableWidget(new ToggleRow(x, y + 2 * (ReplaceButton.HEIGHT + 2) + 3, SIDE_WIDTH - 10, Component.translatable("schematica.station.protect"),
+        addRenderableWidget(new ToggleRow(x, y + 2 * (ReplaceButton.HEIGHT + 2) + 3, SIDE_WIDTH - 16, Component.translatable("schematica.station.protect"),
                 () -> status() != null && status().protect(), () -> send(Action.PROTECT))
                 .tooltip(Component.translatable("schematica.station.protect.tooltip")));
     }
@@ -149,27 +151,27 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
 
     private void renderSide(final GuiGraphics graphics) {
         final int left = this.leftPos + SIDE;
-        Ui.box(graphics, left, this.topPos, SIDE_WIDTH, this.imageHeight, Ui.PANEL, Ui.EDGE);
-        graphics.fill(left + 1, this.topPos + 1, left + SIDE_WIDTH - 1, this.topPos + 16, Ui.HEADER);
-        Ui.text(graphics, this.font, Component.translatable("schematica.station.materials"), left + 6, this.topPos + 5, SIDE_WIDTH - 12, Ui.TEXT);
-        Ui.text(graphics, this.font, Component.translatable("schematica.station.existing"), left + 5, this.topPos + 132, SIDE_WIDTH - 10, Ui.DIM);
+        Ui.cover(graphics, left, this.topPos, SIDE_WIDTH, this.imageHeight);
+        Ui.paper(graphics, left + PAGE, this.topPos + 17, SIDE_WIDTH - 2 * PAGE, this.imageHeight - 17 - PAGE);
+        Ui.light(graphics, this.font, Component.translatable("schematica.station.materials"), left + 9, this.topPos + 5, SIDE_WIDTH - 18, Ui.LIGHT);
+        Ui.text(graphics, this.font, Component.translatable("schematica.station.existing"), left + 8, this.topPos + 132, SIDE_WIDTH - 16, Ui.DIM);
         if (this.rows.isEmpty()) {
-            graphics.drawWordWrap(this.font, Component.translatable("schematica.station.materials.none"), left + 6, this.topPos + LIST_Y + 4, SIDE_WIDTH - 12, 0xFF000000 | Ui.DIM);
+            graphics.drawWordWrap(this.font, Component.translatable("schematica.station.materials.none"), left + 9, this.topPos + LIST_Y + 4, SIDE_WIDTH - 18, 0xFF000000 | Ui.DIM);
         }
         for (int i = 0; i < Math.min(ROWS, this.rows.size() - this.scroll); i++) {
             final Row row = this.rows.get(this.scroll + i);
             final int top = this.topPos + LIST_Y + i * ROW;
-            graphics.renderItem(row.item().getDefaultInstance(), left + 4, top + 1);
-            Ui.text(graphics, this.font, row.item().getDescription(), left + 23, top + 1, SIDE_WIDTH - 32, Ui.TEXT);
+            graphics.renderItem(row.item().getDefaultInstance(), left + 7, top + 1);
+            Ui.text(graphics, this.font, row.item().getDescription(), left + 26, top + 1, SIDE_WIDTH - 36, Ui.TEXT);
             Ui.text(graphics, this.font, Component.translatable("schematica.station.materials.amount", Ui.number(row.have()), Ui.number(row.needed())),
-                    left + 23, top + 10, SIDE_WIDTH - 32, row.missing() == 0 ? Ui.GREEN : Ui.RED);
+                    left + 26, top + 10, SIDE_WIDTH - 36, row.missing() == 0 ? Ui.GREEN : Ui.RED);
         }
         if (this.rows.size() > ROWS) {
             final int height = ROWS * ROW;
             final int bar = Math.max(8, height * ROWS / this.rows.size());
             final int top = this.topPos + LIST_Y + (height - bar) * this.scroll / (this.rows.size() - ROWS);
-            graphics.fill(left + SIDE_WIDTH - 5, this.topPos + LIST_Y, left + SIDE_WIDTH - 3, this.topPos + LIST_Y + height, Ui.INSET);
-            graphics.fill(left + SIDE_WIDTH - 5, top, left + SIDE_WIDTH - 3, top + bar, Ui.LINE);
+            graphics.fill(left + SIDE_WIDTH - 8, this.topPos + LIST_Y, left + SIDE_WIDTH - 6, this.topPos + LIST_Y + height, Ui.INSET);
+            graphics.fill(left + SIDE_WIDTH - 8, top, left + SIDE_WIDTH - 6, top + bar, Ui.BRASS);
         }
     }
 
@@ -219,8 +221,8 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
 
     @Override
     protected void renderBg(final GuiGraphics graphics, final float partialTick, final int mouseX, final int mouseY) {
-        Ui.box(graphics, this.leftPos, this.topPos, WIDTH, this.imageHeight, Ui.PANEL, Ui.EDGE);
-        graphics.fill(this.leftPos + 1, this.topPos + 1, this.leftPos + WIDTH - 1, this.topPos + 16, Ui.HEADER);
+        Ui.cover(graphics, this.leftPos, this.topPos, WIDTH, this.imageHeight);
+        Ui.paper(graphics, this.leftPos + PAGE, this.topPos + 17, WIDTH - 2 * PAGE, this.imageHeight - 17 - PAGE);
         if (this.imageWidth > WIDTH) {
             renderSide(graphics);
         }
@@ -239,21 +241,21 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
 
     /** Dims the picture of what belongs into an empty slot. */
     private void veil(final GuiGraphics graphics, final int x, final int y) {
-        graphics.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), this.leftPos + x, this.topPos + y, this.leftPos + x + 16, this.topPos + y + 16, 0xB0131822);
+        graphics.fill(net.minecraft.client.renderer.RenderType.guiOverlay(), this.leftPos + x, this.topPos + y, this.leftPos + x + 16, this.topPos + y + 16, 0xA0DDCFA9);
     }
 
     @Override
     protected void renderLabels(final GuiGraphics graphics, final int mouseX, final int mouseY) {
-        Ui.text(graphics, this.font, this.title, 8, 5, 140, Ui.TEXT);
-        graphics.drawCenteredString(this.font, Component.translatable("schematica.station.fuel"), 20, 26, Ui.DIM);
-        graphics.drawCenteredString(this.font, Component.translatable("schematica.station.upgrade"), 20, 64, Ui.DIM);
+        Ui.light(graphics, this.font, this.title, 9, 5, 140, Ui.LIGHT);
+        Ui.centered(graphics, this.font, Component.translatable("schematica.station.fuel"), 21, 26, Ui.DIM);
+        Ui.centered(graphics, this.font, Component.translatable("schematica.station.upgrade"), 21, 64, Ui.DIM);
         final Status status = status();
         if (status == null) {
             return;
         }
         final int width = RIGHT - LEFT;
         final Component speed = Component.translatable("schematica.station.speed", status.speed());
-        graphics.drawString(this.font, speed, RIGHT - this.font.width(speed), 5, Ui.DIM);
+        graphics.drawString(this.font, speed, RIGHT - this.font.width(speed), 5, Ui.LIGHT_GOLD);
 
         final int color = switch (status.status().light) {
             case OFF -> Ui.DIM;
@@ -270,7 +272,7 @@ public class StationScreen extends AbstractContainerScreen<StationMenu> {
         graphics.fill(LEFT + 1, 64, LEFT + 1 + Math.round((width - 2) * progress), 73, Ui.ACCENT);
         if (status.total() > 0) {
             final int percent = (int) (100L * status.done() / status.total());
-            graphics.drawCenteredString(this.font, percent + "%  (" + Ui.number(status.done()) + " / " + Ui.number(status.total()) + ")", LEFT + width / 2, 65, Ui.TEXT);
+            Ui.centered(graphics, this.font, Component.literal(percent + "%  (" + Ui.number(status.done()) + " / " + Ui.number(status.total()) + ")"), LEFT + width / 2, 65, Ui.TEXT);
         }
         final int supply = status.powered() ? Ui.GREEN : Ui.YELLOW;
         cell(graphics, 0, "chests", Component.literal(Ui.number(status.chests())), status.chests() > 0 ? Ui.GREEN : Ui.YELLOW);

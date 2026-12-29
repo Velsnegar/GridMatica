@@ -47,7 +47,8 @@ In survival mode and on servers, a Printing Station builds the hologram by itsel
 - The list beside its menu shows what is still missing.
 - Five upgrades, each made from the one before, raise the speed from 2 to 64 blocks per second, and the fuel for each block
   up to three times.
-- A button changes the station, its cables and the frame between the industrial and the futuristic look.
+- A button changes the station, its cables and what is plugged into it between the industrial and the futuristic look.
+- Small sparks and a quiet click show where it puts a block. Each player can switch them off with `printSparks` and `printSound`.
 
 The Printing Wrench selects areas and moves the schematic. Sneak and right-click with it, or with a wrench of another mod, to
 take off a station, a cable, a hitch or a plug.

@@ -163,10 +163,10 @@ public class MaterialsScreen extends ModScreen {
         label(graphics, Component.translatable("schematica.gui.materialprogress", collected, needed.size()), this.x, this.top, all ? Ui.GREEN : Ui.TEXT);
         Ui.box(graphics, this.x, this.top + 11, this.w, 6, Ui.INSET, Ui.LINE);
         if (!needed.isEmpty()) {
-            graphics.fill(this.x + 1, this.top + 12, this.x + 1 + (this.w - 2) * collected / needed.size(), this.top + 16, all ? 0xFF3FBF6F : Ui.ACCENT);
+            graphics.fill(this.x + 1, this.top + 12, this.x + 1 + (this.w - 2) * collected / needed.size(), this.top + 16, all ? Ui.GO : Ui.ACCENT);
         }
         if (this.list.children().isEmpty()) {
-            graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
+            Ui.centered(graphics, this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
         }
     }
 
@@ -208,11 +208,11 @@ public class MaterialsScreen extends ModScreen {
             this.check.tooltip(this.check.getMessage());
             final boolean hidden = materials.has(Mark.HIDDEN, item);
             this.hide = new UiButton(0, 0, 18, 18, Component.translatable(hidden ? "schematica.gui.show" : "schematica.gui.hide"), () -> toggle(Mark.HIDDEN))
-                    .glyph(Ui.EYE, hidden ? Ui.FAINT : Ui.TEXT);
+                    .glyph(Ui.EYE, hidden ? Ui.LIGHT_FAINT : Ui.LIGHT);
             this.hide.tooltip(Component.translatable(hidden ? "schematica.gui.show" : "schematica.gui.hide.tooltip"));
             final boolean ignored = materials.has(Mark.IGNORED, item);
             this.ignore = new UiButton(0, 0, 18, 18, Component.translatable(ignored ? "schematica.gui.materialuse" : "schematica.gui.materialignore"), () -> toggle(Mark.IGNORED))
-                    .glyph(Ui.BAN, ignored ? Ui.RED : Ui.TEXT);
+                    .glyph(Ui.BAN, ignored ? Ui.LIGHT_RED : Ui.LIGHT);
             this.ignore.tooltip(Component.translatable(ignored ? "schematica.gui.materialuse.tooltip" : "schematica.gui.materialignore.tooltip"));
         }
 
@@ -228,7 +228,7 @@ public class MaterialsScreen extends ModScreen {
             final boolean complete = this.materials.getMissing(this.item) == 0;
             final boolean checked = this.materials.has(Mark.CHECKED, this.item);
             // Green: counted by the mod. Yellow: ticked by the player.
-            this.check.glyph(complete || checked ? Ui.CHECK : NOTHING, complete ? Ui.GREEN : Ui.YELLOW);
+            this.check.glyph(complete || checked ? Ui.CHECK : NOTHING, complete ? Ui.LIGHT_GREEN : Ui.LIGHT_YELLOW);
             this.check.active = !complete && !ignored;
             this.check.setPosition(left, top + 1);
             this.check.render(graphics, mouseX, mouseY, partialTick);
@@ -245,7 +245,7 @@ public class MaterialsScreen extends ModScreen {
             final String amount = Ui.number(Math.min(have, required)) + " / " + Ui.number(required);
             final var font = MaterialsScreen.this.font;
             final int color = ignored ? Ui.FAINT : complete ? Ui.GREEN : checked ? Ui.YELLOW : Ui.TEXT;
-            graphics.drawString(font, amount, right - 6 - font.width(amount), top + 5, color);
+            Ui.ink(graphics, font, amount, right - 6 - font.width(amount), top + 5, color);
             final Component name = this.item.getDescription();
             Ui.text(graphics, font, name, left + 42, top + 5, right - 12 - font.width(amount) - (left + 42), color);
 

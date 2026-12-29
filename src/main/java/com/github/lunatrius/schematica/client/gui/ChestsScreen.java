@@ -110,7 +110,7 @@ public class ChestsScreen extends ModScreen {
             final boolean gone = state != null && state.isAir();
             final ItemStack icon = state == null ? ItemStack.EMPTY : new ItemStack(state.getBlock());
             if (icon.isEmpty()) {
-                graphics.drawCenteredString(font, "?", left + 9, top + 6, gone ? Ui.RED : Ui.DIM);
+                Ui.centered(graphics, font, Component.literal("?"), left + 9, top + 6, gone ? Ui.RED : Ui.DIM);
             } else {
                 graphics.renderItem(icon, left + 1, top + 2);
             }
@@ -122,8 +122,8 @@ public class ChestsScreen extends ModScreen {
             final int right = left + width - 28;
             this.teleport.setPosition(left + width - 21, top);
             this.teleport.render(graphics, mouseX, mouseY, partialTick);
-            graphics.drawString(font, away, right - font.width(away), top + 1, Ui.TEXT);
-            graphics.drawString(font, way, right - font.width(way), top + 11, Ui.DIM);
+            Ui.ink(graphics, font, away, right - font.width(away), top + 1, Ui.TEXT);
+            Ui.ink(graphics, font, way, right - font.width(way), top + 11, Ui.DIM);
 
             final int space = width - 55 - Math.max(font.width(away), font.width(way));
             final Component name = gone ? Component.translatable("schematica.gui.chestgone")
@@ -156,7 +156,7 @@ public class ChestsScreen extends ModScreen {
         void renderFace(final GuiGraphics graphics) {
             graphics.renderItem(PEARL, getX() + 2, getY() + 2);
             if (!this.active) {
-                graphics.fill(RenderType.guiOverlay(), getX() + 1, getY() + 1, getRight() - 1, getBottom() - 1, 0xB0262D3A);
+                graphics.fill(RenderType.guiOverlay(), getX() + 1, getY() + 1, getRight() - 1, getBottom() - 1, 0xB09A8466);
             }
         }
     }

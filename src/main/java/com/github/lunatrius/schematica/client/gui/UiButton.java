@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import javax.annotation.Nullable;
 import java.util.function.BooleanSupplier;
 
-/** A flat button that can show a small picture and whether it is the chosen one. */
+/** A button of leather that can show a small picture and whether it is the chosen one. */
 class UiButton extends AbstractButton {
     private final Runnable action;
     private int fill = Ui.BUTTON;
@@ -59,10 +59,10 @@ class UiButton extends AbstractButton {
     protected void renderWidget(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
         final boolean chosen = isSelected();
         final boolean lit = this.active && isHoveredOrFocused();
-        final int color = !this.active ? Ui.BUTTON_OFF : chosen ? 0xFF2A5B8F : this.fill != Ui.BUTTON ? this.fill : lit ? Ui.BUTTON_HOVER : Ui.BUTTON;
-        Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), color, chosen ? Ui.ACCENT : lit ? 0xFF9DB4DA : Ui.EDGE);
+        final int color = !this.active ? Ui.BUTTON_OFF : chosen ? Ui.BUTTON_CHOSEN : this.fill != Ui.BUTTON ? this.fill : lit ? Ui.BUTTON_HOVER : Ui.BUTTON;
+        Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), color, chosen ? Ui.ACCENT : lit ? Ui.LIGHT_GOLD | 0xFF000000 : Ui.EDGE);
         if (this.active && !chosen) {
-            graphics.fill(getX() + 1, getY() + 1, getRight() - 1, getY() + 2, 0x28FFFFFF);
+            graphics.fill(getX() + 1, getY() + 1, getRight() - 1, getY() + 2, 0x30FFE2B0);
         }
         renderFace(graphics);
     }
@@ -70,9 +70,9 @@ class UiButton extends AbstractButton {
     void renderFace(final GuiGraphics graphics) {
         if (this.glyph != null) {
             Ui.glyph(graphics, this.glyph, getX() + (getWidth() - this.glyph[0].length()) / 2, getY() + (getHeight() - this.glyph.length) / 2,
-                    this.active ? this.glyphColor : 0xFF000000 | Ui.FAINT);
+                    this.active ? this.glyphColor : 0xFF000000 | Ui.LIGHT_FAINT);
         } else {
-            renderScrollingString(graphics, Minecraft.getInstance().font, 3, 0xFF000000 | (this.active ? Ui.TEXT : Ui.FAINT));
+            renderScrollingString(graphics, Minecraft.getInstance().font, 3, 0xFF000000 | (this.active ? Ui.LIGHT : Ui.LIGHT_FAINT));
         }
     }
 

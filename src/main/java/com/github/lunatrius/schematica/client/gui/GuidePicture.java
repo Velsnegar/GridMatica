@@ -86,8 +86,8 @@ interface GuidePicture {
         return (graphics, x, y, mouseX, mouseY) -> {
             final Font font = Minecraft.getInstance().font;
             Ui.box(graphics, x + 12, y + 32, WIDTH - 24, 20, Ui.GO, Ui.EDGE);
-            graphics.fill(x + 13, y + 33, x + WIDTH - 13, y + 34, 0x28FFFFFF);
-            graphics.drawCenteredString(font, Component.translatable(key), x + WIDTH / 2, y + 38, 0xFF000000 | Ui.TEXT);
+            graphics.fill(x + 13, y + 33, x + WIDTH - 13, y + 34, 0x30FFE2B0);
+            graphics.drawCenteredString(font, Component.translatable(key), x + WIDTH / 2, y + 38, 0xFF000000 | Ui.LIGHT);
             // Points at it from below, and moves a little.
             final int down = (int) (Util.getMillis() / 400 % 2);
             for (int i = 0; i < 6; i++) {
@@ -100,7 +100,7 @@ interface GuidePicture {
 
     /** The colours of the lamp, from top to bottom. Yellow and red blink. */
     static GuidePicture lamps() {
-        final int[] colors = { Ui.GREEN, Ui.YELLOW, Ui.RED };
+        final int[] colors = { 0x6EE59A, 0xFFD75E, 0xFF7B7B };
         return (graphics, x, y, mouseX, mouseY) -> {
             final int left = x + WIDTH / 2 - 14;
             Ui.box(graphics, left, y + 3, 28, 80, 0xFF2B303A, GuideScreen.INK);

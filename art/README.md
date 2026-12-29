@@ -10,6 +10,7 @@ The shapes are made with [Sculta](https://github.com/wrong-nebula/sculta); the s
    For the structure of the printer: `print_frame 0 0 0`, then `node art/FrameModels.js`. The pieces are put together in `FrameRenderer`.
    For the speed upgrades: `speed_upgrade 8 0 8` into `models/item`, then `node art/UpgradeModels.js`.
    For the liquid plug and the rotation hitch: `connector 8 0 8` into `models/block`, then `node art/ConnectorModels.js`; the glass comes from `art/ConnectorTextures.java`.
+   The paper and the leather of the menus come from `art/MenuTextures.java` into `textures/gui/menu`.
 3. Textures: `java art/ToolTextures.java src/main/resources/assets/schematica/textures/item` and `java art/StationTextures.java src/main/resources/assets/schematica/textures/block`, the same with `art/CableTextures.java` and `art/FrameTextures.java`
 
 The JSON models load the OBJ files with `neoforge:obj`.

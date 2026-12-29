@@ -49,8 +49,8 @@ public class SwapScreen extends ModScreen {
         if (this.list != null) {
             this.scroll = this.list.getScrollAmount();
         }
-        this.search = addRenderableWidget(new EditBox(this.font, this.x, this.y, this.anyMissing ? this.w - 128 : this.w, 16, Component.translatable("schematica.gui.search")));
-        this.search.setHint(Component.translatable("schematica.gui.search").withColor(Ui.FAINT));
+        this.search = addRenderableWidget(new UiField(this.font, this.x, this.y, this.anyMissing ? this.w - 128 : this.w, 16, Component.translatable("schematica.gui.search")));
+        this.search.setHint(Component.translatable("schematica.gui.search").withColor(Ui.LIGHT_FAINT));
         this.search.setValue(this.searchText);
         this.search.setResponder(text -> {
             this.searchText = text;
@@ -75,7 +75,7 @@ public class SwapScreen extends ModScreen {
         Ui.text(graphics, this.font, missing > 0 ? Component.translatable("schematica.gui.missingkinds", missing) : Component.translatable("schematica.gui.swaphint"),
                 this.x, bottom() - 9, this.w, missing > 0 ? Ui.YELLOW : Ui.DIM);
         if (this.list.children().isEmpty()) {
-            graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
+            Ui.centered(graphics, this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
         }
     }
 
@@ -118,7 +118,7 @@ public class SwapScreen extends ModScreen {
             this.icon = source.block() == null ? ItemStack.EMPTY : icon(source.block());
             this.target = new TargetButton(this);
             this.reset = new UiButton(0, 0, 16, 18, Component.translatable("schematica.gui.keeporiginal"), () -> SwapScreen.this.placement.swap(source.id(), null))
-                    .glyph(Ui.CROSS, Ui.RED).tooltip(Component.translatable("schematica.gui.keeporiginal"));
+                    .glyph(Ui.CROSS, Ui.LIGHT_RED).tooltip(Component.translatable("schematica.gui.keeporiginal"));
         }
 
         @Override
@@ -127,7 +127,7 @@ public class SwapScreen extends ModScreen {
             final var font = SwapScreen.this.font;
             final boolean missing = this.source.block() == null;
             if (this.icon.isEmpty()) {
-                graphics.drawCenteredString(font, "?", left + 9, top + 6, missing ? Ui.RED : Ui.DIM);
+                Ui.centered(graphics, font, Component.literal("?"), left + 9, top + 6, missing ? Ui.RED : Ui.DIM);
             } else {
                 graphics.renderItem(this.icon, left + 1, top + 2);
             }
@@ -146,7 +146,7 @@ public class SwapScreen extends ModScreen {
             this.reset.render(graphics, mouseX, mouseY, partialTick);
             if (hovering && mouseX < middle) {
                 setTooltipForNextRenderPass(Component.empty().append(name(this.source)).append("\n")
-                        .append(Component.literal(this.source.id()).withColor(Ui.DIM)));
+                        .append(Component.literal(this.source.id()).withColor(Ui.LIGHT_DIM)));
             }
         }
 
@@ -174,13 +174,13 @@ public class SwapScreen extends ModScreen {
             final Block target = SwapScreen.this.placement.getSwaps().get(this.row.source.id());
             final var font = SwapScreen.this.font;
             if (target == null) {
-                Ui.text(graphics, font, Component.translatable(this.row.source.block() == null ? "schematica.gui.leftout" : "schematica.gui.choose"),
-                        getX() + 5, getY() + 5, getWidth() - 8, Ui.DIM);
+                Ui.light(graphics, font, Component.translatable(this.row.source.block() == null ? "schematica.gui.leftout" : "schematica.gui.choose"),
+                        getX() + 5, getY() + 5, getWidth() - 8, Ui.LIGHT_DIM);
             } else if (target.defaultBlockState().isAir()) {
-                Ui.text(graphics, font, Component.translatable("schematica.gui.leaveout"), getX() + 5, getY() + 5, getWidth() - 8, Ui.YELLOW);
+                Ui.light(graphics, font, Component.translatable("schematica.gui.leaveout"), getX() + 5, getY() + 5, getWidth() - 8, Ui.LIGHT_YELLOW);
             } else {
                 graphics.renderItem(icon(target), getX() + 2, getY() + 1);
-                Ui.text(graphics, font, target.getName(), getX() + 20, getY() + 5, getWidth() - 23, Ui.GREEN);
+                Ui.light(graphics, font, target.getName(), getX() + 20, getY() + 5, getWidth() - 23, Ui.LIGHT_GREEN);
             }
         }
     }

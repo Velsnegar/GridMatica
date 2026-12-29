@@ -32,7 +32,7 @@ public class HologramsScreen extends ModScreen {
     void initContent() {
         final double scroll = this.list == null ? 0 : this.list.getScrollAmount();
         this.list = addRenderableWidget(new HologramList(this.x, this.y + 12, this.w, this.h - 12 - 44));
-        this.name = addRenderableWidget(new EditBox(this.font, this.x + 40, bottom() - 40, this.w - 40, 16, Component.translatable("schematica.gui.hologramname")));
+        this.name = addRenderableWidget(new UiField(this.font, this.x + 40, bottom() - 40, this.w - 40, 16, Component.translatable("schematica.gui.hologramname")));
         this.name.setMaxLength(Placement.MAX_NAME);
         this.name.setResponder(text -> {
             if (this.placement != null && !text.equals(this.placement.getName())) {
@@ -83,7 +83,7 @@ public class HologramsScreen extends ModScreen {
         Ui.text(graphics, this.font, title, this.x, this.y, this.w, Ui.DIM);
         label(graphics, Component.translatable("schematica.gui.hologramname"), this.x, bottom() - 36, Ui.DIM);
         if (this.shown.isEmpty() && !ClientSchematic.isRestoring()) {
-            graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.hologramsempty"), this.x + this.w / 2, this.y + this.h / 2 - 16, Ui.DIM);
+            Ui.centered(graphics, this.font, Component.translatable("schematica.gui.hologramsempty"), this.x + this.w / 2, this.y + this.h / 2 - 16, Ui.DIM);
         }
     }
 
@@ -114,13 +114,13 @@ public class HologramsScreen extends ModScreen {
                 protected void renderWidget(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
                     final boolean active = ClientSchematic.get() == target;
                     if (active || isHoveredOrFocused()) {
-                        Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), active ? 0xFF2A5B8F : Ui.BUTTON, active ? Ui.ACCENT : Ui.LINE);
+                        Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), active ? Ui.ROW_CHOSEN : Ui.ROW_HOVER, active ? Ui.BRASS : Ui.LINE);
                     }
                     final var font = HologramsScreen.this.font;
                     Ui.text(graphics, font, Component.literal(target.getName()), getX() + 4, getY() + 3, getWidth() - 8, target.isHere() ? Ui.TEXT : Ui.FAINT);
                     final Component place = target.isHere() || target.getDimension() == null ? Component.literal(target.getOrigin().toShortString())
                             : Component.literal(target.getOrigin().toShortString() + "  " + target.getDimension().location().getPath());
-                    Ui.text(graphics, font, place, getX() + 4, getY() + 13, getWidth() - 8, active ? 0xB9CDE6 : Ui.DIM);
+                    Ui.text(graphics, font, place, getX() + 4, getY() + 13, getWidth() - 8, Ui.DIM);
                 }
             };
             this.visible = new UiButton(0, 0, 18, 18, CommonComponents.EMPTY, () -> {
@@ -166,12 +166,12 @@ public class HologramsScreen extends ModScreen {
     static void showEye(final UiButton button, final Placement placement) {
         final Component text = Component.translatable(placement.isVisible() ? "schematica.gui.hidepreview" : "schematica.gui.showpreview");
         button.setMessage(text);
-        button.glyph(Ui.EYE, placement.isVisible() ? Ui.TEXT : Ui.FAINT).tooltip(text);
+        button.glyph(Ui.EYE, placement.isVisible() ? Ui.LIGHT : Ui.LIGHT_FAINT).tooltip(text);
     }
 
     static void showLock(final UiButton button, final Placement placement) {
         final Component text = Component.translatable(placement.isLocked() ? "schematica.gui.unlock" : "schematica.gui.lock");
         button.setMessage(text);
-        button.glyph(placement.isLocked() ? Ui.LOCKED : Ui.UNLOCKED, placement.isLocked() ? Ui.YELLOW : Ui.FAINT).tooltip(text);
+        button.glyph(placement.isLocked() ? Ui.LOCKED : Ui.UNLOCKED, placement.isLocked() ? Ui.LIGHT_YELLOW : Ui.LIGHT_FAINT).tooltip(text);
     }
 }

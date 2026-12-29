@@ -122,7 +122,7 @@ public class ControlScreen extends ModScreen {
         label(graphics, Component.translatable("schematica.gui.position"), this.x, this.y, Ui.DIM);
         label(graphics, Component.translatable("schematica.gui.operations"), right(), this.y, Ui.DIM);
         for (int i = 0; i < AXES.length; i++) {
-            graphics.drawString(this.font, AXES[i], this.x + 1, this.y + 17 + i * 21, AXIS_COLORS[i]);
+            Ui.ink(graphics, this.font, AXES[i], this.x + 1, this.y + 17 + i * 21, AXIS_COLORS[i]);
         }
         Ui.text(graphics, this.font, Component.translatable("schematica.gui.layersection"), this.x, layersTop(), this.w, Ui.DIM);
         final boolean all = this.placement.getLayerMode() == LayerMode.ALL;

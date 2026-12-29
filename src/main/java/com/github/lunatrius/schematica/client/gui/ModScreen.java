@@ -61,6 +61,8 @@ public abstract class ModScreen extends Screen {
     private static final int TAB_HEIGHT = 32;
     private static final int STATUS_HEIGHT = 15;
     static final int GAP = 4;
+    /** How wide the cover is around the page. */
+    static final int PAGE = 5;
 
     /** Null for a window that has nothing to do with schematics, and so has no tabs. */
     @Nullable
@@ -95,19 +97,19 @@ public abstract class ModScreen extends Screen {
     @Override
     protected final void init() {
         this.frame = new WindowFrame(this.width, this.height);
-        this.x = this.frame.x + 8;
+        this.x = this.frame.x + 9;
         this.y = barTop() + STATUS_HEIGHT + 6;
-        this.w = this.frame.width - 16;
-        this.h = this.frame.y + this.frame.height - 7 - this.y;
+        this.w = this.frame.width - 18;
+        this.h = this.frame.y + this.frame.height - 9 - this.y;
 
         final Tab[] tabs = this.tab == null ? new Tab[0] : Tab.values();
         for (int i = 0; i < tabs.length; i++) {
-            final int from = this.frame.x + 1 + (this.frame.width - 2) * i / tabs.length;
-            final int to = this.frame.x + 1 + (this.frame.width - 2) * (i + 1) / tabs.length;
-            addRenderableWidget(new TabButton(from, this.frame.y + 1, to - from, tabs[i]));
+            final int from = this.frame.x + PAGE + (this.frame.width - 2 * PAGE) * i / tabs.length;
+            final int to = this.frame.x + PAGE + (this.frame.width - 2 * PAGE) * (i + 1) / tabs.length;
+            addRenderableWidget(new TabButton(from, this.frame.y + 2, to - from, tabs[i]));
         }
         addRenderableWidget(new UiButton(this.x + this.w - 9, barTop() + 1, 13, 13, Component.translatable("schematica.gui.close"),
-                () -> this.minecraft.setScreen(null)).glyph(Ui.CROSS, Ui.DIM));
+                () -> this.minecraft.setScreen(null)).glyph(Ui.CROSS, Ui.LIGHT));
         if (this.tab != null && this.tab.needsSchematic && this.placement == null) {
             addRenderableWidget(new UiButton(this.x + this.w / 2 - 70, this.y + this.h / 2, 140, 20, Component.translatable("schematica.gui.loadfirst"),
                     () -> this.minecraft.setScreen(Tab.LOAD.open())).fill(Ui.GO));
@@ -131,25 +133,25 @@ public abstract class ModScreen extends Screen {
     }
 
     final void label(final GuiGraphics graphics, final Component text, final int left, final int top, final int color) {
-        graphics.drawString(this.font, text, left, top, color);
+        Ui.ink(graphics, this.font, text, left, top, color);
     }
 
     @Override
     public final void render(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
         if (this.tab == null) {
-            graphics.drawString(this.font, "GridMatica", this.x, barTop() + 4, Ui.DIM);
+            graphics.drawString(this.font, "GridMatica", this.x, barTop() + 4, Ui.LIGHT_DIM);
         } else if (this.placement == null) {
-            graphics.drawString(this.font, Component.translatable("schematica.gui.noschematic"), this.x, barTop() + 4, Ui.DIM);
+            graphics.drawString(this.font, Component.translatable("schematica.gui.noschematic"), this.x, barTop() + 4, Ui.LIGHT_DIM);
             if (this.tab.needsSchematic) {
-                graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.needsschematic"), this.x + this.w / 2, this.y + this.h / 2 - 16, Ui.DIM);
+                Ui.centered(graphics, this.font, Component.translatable("schematica.gui.needsschematic"), this.x + this.w / 2, this.y + this.h / 2 - 16, Ui.DIM);
                 return;
             }
         } else {
             final Schematic schematic = this.placement.getSchematic();
             final String size = schematic.getWidth() + " x " + schematic.getHeight() + " x " + schematic.getLength();
-            graphics.drawString(this.font, size, this.x + this.w - 14 - this.font.width(size), barTop() + 4, Ui.DIM);
-            Ui.text(graphics, this.font, Component.literal(this.placement.getName()), this.x, barTop() + 4, this.w - this.font.width(size) - 22, Ui.BLUE);
+            graphics.drawString(this.font, size, this.x + this.w - 14 - this.font.width(size), barTop() + 4, Ui.LIGHT_DIM);
+            Ui.light(graphics, this.font, Component.literal(this.placement.getName()), this.x, barTop() + 4, this.w - this.font.width(size) - 22, Ui.LIGHT_GOLD);
         }
         renderContent(graphics, mouseX, mouseY);
     }
@@ -162,15 +164,18 @@ public abstract class ModScreen extends Screen {
         final int left = this.frame.x;
         final int right = left + this.frame.width;
         final int bottom = this.frame.y + this.frame.height;
-        Ui.box(graphics, left, this.frame.y, this.frame.width, this.frame.height, Ui.PANEL, active != null && !active.move() ? Ui.ACCENT : Ui.EDGE);
+        Ui.cover(graphics, left, this.frame.y, this.frame.width, this.frame.height);
         final int line = barTop();
-        graphics.fill(left + 1, this.frame.y + 1, right - 1, line, Ui.HEADER);
-        graphics.fill(left + 1, line, right - 1, line + STATUS_HEIGHT, active != null && active.move() ? Ui.BUTTON_OFF : Ui.INSET);
-        graphics.fill(left + 1, line + STATUS_HEIGHT, right - 1, line + STATUS_HEIGHT + 1, Ui.LINE);
+        graphics.fill(left + PAGE, line, right - PAGE, line + STATUS_HEIGHT, active != null && active.move() ? Ui.BUTTON_HOVER : Ui.DARK);
+        graphics.fill(left + PAGE, line + STATUS_HEIGHT, right - PAGE, line + STATUS_HEIGHT + 1, Ui.ACCENT);
+        Ui.paper(graphics, left + PAGE, line + STATUS_HEIGHT + 1, right - left - 2 * PAGE, bottom - PAGE - line - STATUS_HEIGHT - 1);
+        if (active != null && !active.move()) {
+            graphics.renderOutline(left, this.frame.y, right - left, bottom - this.frame.y, Ui.ACCENT);
+        }
         // The corner that everybody pulls at.
         for (int i = 0; i < 3; i++) {
             for (int j = 0; j <= i; j++) {
-                graphics.fill(right - 3 - j * 2, bottom - 7 + i * 2, right - 2 - j * 2, bottom - 6 + i * 2, 0xFF000000 | Ui.DIM);
+                graphics.fill(right - 8 - j * 2, bottom - 12 + i * 2, right - 7 - j * 2, bottom - 11 + i * 2, 0xFF000000 | Ui.DIM);
             }
         }
     }
@@ -270,7 +275,7 @@ public abstract class ModScreen extends Screen {
 
     /** A number with - and + buttons; Shift changes it by 10 and Ctrl by 100. */
     final EditBox numberField(final int left, final int top, final int width, final IntConsumer onChange) {
-        final EditBox box = addRenderableWidget(new EditBox(this.font, left + 19, top, width - 38, 18, CommonComponents.EMPTY));
+        final EditBox box = addRenderableWidget(new UiField(this.font, left + 19, top, width - 38, 18, CommonComponents.EMPTY));
         box.setMaxLength(9);
         box.setFilter(text -> text.matches("-?\\d*"));
         box.setResponder(text -> {
@@ -300,7 +305,7 @@ public abstract class ModScreen extends Screen {
         private final Tab target;
 
         TabButton(final int x, final int y, final int width, final Tab target) {
-            super(x, y, width, TAB_HEIGHT - 1, target.title(), () -> {
+            super(x, y, width, TAB_HEIGHT - 2, target.title(), () -> {
                 if (target != ModScreen.this.tab) {
                     ModScreen.this.minecraft.setScreen(target.open());
                 }
@@ -315,14 +320,14 @@ public abstract class ModScreen extends Screen {
         protected void renderWidget(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
             final boolean current = this.target == ModScreen.this.tab;
             if (current || isHoveredOrFocused()) {
-                graphics.fill(getX(), getY(), getRight(), getBottom(), current ? Ui.INSET : 0x30FFFFFF);
+                graphics.fill(getX(), getY(), getRight(), getBottom(), current ? Ui.BUTTON_HOVER : 0x28FFE2B0);
             }
             if (current) {
                 graphics.fill(getX(), getY(), getRight(), getY() + 2, Ui.ACCENT);
             }
             graphics.renderItem(this.target.icon, getX() + getWidth() / 2 - 8, getY() + 4);
             final var font = Minecraft.getInstance().font;
-            renderScrollingString(graphics, font, getMessage(), getX() + 1, getY() + 20, getRight() - 1, getBottom(), 0xFF000000 | (current ? Ui.TEXT : Ui.DIM));
+            renderScrollingString(graphics, font, getMessage(), getX() + 1, getY() + 19, getRight() - 1, getBottom(), 0xFF000000 | (current ? Ui.LIGHT : Ui.LIGHT_DIM));
         }
     }
 }

@@ -32,6 +32,8 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue HIGHLIGHT_AIR;
     public static final ModConfigSpec.DoubleValue BLOCK_DELTA;
     public static final ModConfigSpec.IntValue RENDER_DISTANCE;
+    public static final ModConfigSpec.BooleanValue PRINT_SPARKS;
+    public static final ModConfigSpec.BooleanValue PRINT_SOUND;
     // printer
     public static final ModConfigSpec.EnumValue<ReplaceMode> REPLACE_MODE;
     public static final ModConfigSpec.BooleanValue PROTECT_BLOCK_ENTITIES;
@@ -70,6 +72,8 @@ public final class ClientConfig {
         BLOCK_DELTA = option("blockDelta", "Delta value used for highlighting (if you experience z-fighting increase this).")
                 .defineInRange("blockDelta", 0.005, 0.0, 0.2);
         RENDER_DISTANCE = option("renderDistance", "Schematic render distance.").defineInRange("renderDistance", 8, 2, 16);
+        PRINT_SPARKS = option("printSparks", "Small sparks where a print station puts a block.").define("printSparks", true);
+        PRINT_SOUND = option("printSound", "A quiet click when a print station puts a block.").define("printSound", true);
         BUILDER.pop();
 
         push("printer");

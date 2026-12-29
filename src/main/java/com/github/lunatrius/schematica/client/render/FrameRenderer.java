@@ -159,6 +159,8 @@ public final class FrameRenderer {
             print.moved = ticks;
             PRINTS.put(frame.station().immutable(), print);
         } else if (!target.equals(print.to)) {
+            // It leaves a block when that is in place.
+            PrintEffects.strike(print.to, ticks);
             print.from = print.head(time);
             print.to = target;
             print.start = time;
@@ -183,6 +185,7 @@ public final class FrameRenderer {
 
     public static void clear() {
         PRINTS.clear();
+        PrintEffects.clear();
     }
 
     public static void onRenderStage(final RenderLevelStageEvent event) {

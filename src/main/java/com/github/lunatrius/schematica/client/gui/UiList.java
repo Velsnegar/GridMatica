@@ -3,6 +3,7 @@ package com.github.lunatrius.schematica.client.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.util.Mth;
 
 /** A list inside the panel instead of across the whole screen. */
 abstract class UiList<E extends ContainerObjectSelectionList.Entry<E>> extends ContainerObjectSelectionList<E> {
@@ -24,6 +25,20 @@ abstract class UiList<E extends ContainerObjectSelectionList.Entry<E>> extends C
     @Override
     protected int getScrollbarPosition() {
         return getRight() - 7;
+    }
+
+    /** Draws the bar of the mod over that of the game. It has the same place and size. */
+    @Override
+    public void renderWidget(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
+        super.renderWidget(graphics, mouseX, mouseY, partialTick);
+        if (this.visible && scrollbarVisible()) {
+            final int left = getScrollbarPosition();
+            final int size = Mth.clamp(this.height * this.height / getMaxPosition(), 32, this.height - 8);
+            final int top = Math.max(getY(), (int) getScrollAmount() * (this.height - size) / getMaxScroll() + getY());
+            graphics.fill(left, getY() + 1, left + 6, getBottom() - 1, Ui.LINE);
+            Ui.box(graphics, left, top, 6, size, Ui.BUTTON, Ui.EDGE);
+            graphics.fill(left + 1, top + 1, left + 2, top + size - 1, Ui.ACCENT);
+        }
     }
 
     @Override

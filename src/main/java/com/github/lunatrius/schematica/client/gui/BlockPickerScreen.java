@@ -79,8 +79,8 @@ class BlockPickerScreen extends ModScreen {
     @Override
     void initContent() {
         final String text = this.search == null ? "" : this.search.getValue();
-        this.search = addRenderableWidget(new EditBox(this.font, this.x, this.y + 14, this.w, 16, Component.translatable("schematica.gui.search")));
-        this.search.setHint(Component.translatable("schematica.gui.search").withColor(Ui.FAINT));
+        this.search = addRenderableWidget(new UiField(this.font, this.x, this.y + 14, this.w, 16, Component.translatable("schematica.gui.search")));
+        this.search.setHint(Component.translatable("schematica.gui.search").withColor(Ui.LIGHT_FAINT));
         this.search.setValue(text);
         this.search.setResponder(value -> {
             this.grid.fill();
@@ -112,7 +112,7 @@ class BlockPickerScreen extends ModScreen {
     void renderContent(final GuiGraphics graphics, final int mouseX, final int mouseY) {
         Ui.text(graphics, this.font, this.heading, this.x, this.y + 1, this.w, Ui.TEXT);
         if (this.grid.children().isEmpty()) {
-            graphics.drawCenteredString(this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
+            Ui.centered(graphics, this.font, Component.translatable("schematica.gui.nothingfound"), this.x + this.w / 2, this.y + this.h / 2, Ui.DIM);
         }
     }
 
@@ -143,11 +143,11 @@ class BlockPickerScreen extends ModScreen {
                     @Override
                     protected void renderWidget(final GuiGraphics graphics, final int mouseX, final int mouseY, final float partialTick) {
                         if (isHoveredOrFocused()) {
-                            Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), Ui.BUTTON_HOVER, Ui.ACCENT);
+                            Ui.box(graphics, getX(), getY(), getWidth(), getHeight(), Ui.ROW_CHOSEN, Ui.BRASS);
                         }
                         graphics.renderItem(choice.icon, getX() + 1, getY() + 1);
                         if (isHovered()) {
-                            setTooltipForNextRenderPass(Component.literal(choice.name).append("\n").append(Component.literal(choice.id).withColor(Ui.DIM)));
+                            setTooltipForNextRenderPass(Component.literal(choice.name).append("\n").append(Component.literal(choice.id).withColor(Ui.LIGHT_DIM)));
                         }
                     }
                 });

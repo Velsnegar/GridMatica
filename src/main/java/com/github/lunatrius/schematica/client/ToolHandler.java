@@ -243,8 +243,7 @@ public final class ToolHandler {
             return;
         }
         final int width = lines.stream().mapToInt(minecraft.font::width).max().orElse(0);
-        Ui.box(event.getGuiGraphics(), 4, 4, width + 13, lines.size() * 11 + 7, 0xB01B212C, 0xB00A0D13);
-        event.getGuiGraphics().fill(5, 5, 7, lines.size() * 11 + 10, Ui.ACCENT);
+        Ui.note(event.getGuiGraphics(), 4, 4, width + 13, lines.size() * 11 + 7, Ui.ACCENT);
         int y = 8;
         for (final Component line : lines) {
             event.getGuiGraphics().drawString(minecraft.font, line, 11, y, 0xFFFFFF);
@@ -260,7 +259,7 @@ public final class ToolHandler {
         }).withStyle(ChatFormatting.GREEN));
         if (mode == Mode.SELECT_AREA) {
             lines.add(position("corner1", AreaSelection.getCorner(Part.CORNER_1)).withStyle(ChatFormatting.RED));
-            lines.add(position("corner2", AreaSelection.getCorner(Part.CORNER_2)).withStyle(ChatFormatting.BLUE));
+            lines.add(position("corner2", AreaSelection.getCorner(Part.CORNER_2)).withColor(0x8FA8FF));
             final BoundingBox box = AreaSelection.getBox();
             if (box != null) {
                 lines.add(text("size", box.getXSpan(), box.getYSpan(), box.getZSpan()));
