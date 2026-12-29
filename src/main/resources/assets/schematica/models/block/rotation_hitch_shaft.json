@@ -1,0 +1,28 @@
+{
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "schematica:block/print_station_industrial_panel"
+  },
+  "children": {
+    "shaft": {
+      "parent": "create:block/shaft_half"
+    },
+    "gear": {
+      "parent": "minecraft:block/block",
+      "loader": "neoforge:obj",
+      "model": "schematica:models/block/connector_gear.obj",
+      "flip_v": true,
+      "render_type": "minecraft:solid",
+      "textures": {
+        "particle": "schematica:block/print_station_industrial_panel",
+        "wood": "schematica:block/print_station_industrial_wood",
+        "panel": "schematica:block/print_station_industrial_panel",
+        "emblem": "schematica:block/print_station_industrial_emblem",
+        "metal": "schematica:block/print_station_industrial_metal",
+        "gold": "schematica:block/print_station_industrial_gold",
+        "symbol": "schematica:block/print_station_industrial_gold",
+        "dark": "schematica:block/print_station_lamp_off"
+      }
+    }
+  }
+}

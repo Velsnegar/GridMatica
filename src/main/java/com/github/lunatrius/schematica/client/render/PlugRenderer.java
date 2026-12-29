@@ -30,8 +30,8 @@ import java.util.List;
 /** The liquid behind the window of a plug, and what it is good for beside the crosshair. */
 public final class PlugRenderer implements BlockEntityRenderer<PlugBlockEntity> {
     /** How far the liquid is from the edge of the block: along the axis, and beside it. */
-    private static final float ALONG = 5.02F / 16;
-    private static final float BESIDE = 3.6F / 16;
+    private static final float ALONG = 5.12F / 16;
+    private static final float BESIDE = 3.1F / 16;
     /** A little liquid can still be seen. */
     private static final float LEAST = 0.12F;
 

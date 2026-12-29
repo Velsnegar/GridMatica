@@ -1,8 +1,17 @@
 {
   "parent": "minecraft:block/block",
-  "textures": { "particle": "#side", "side": "schematica:block/rotation_hitch_side_futuristic", "front": "schematica:block/rotation_hitch_front_futuristic", "flange": "schematica:block/print_flange_futuristic" },
-  "elements": [
-    { "from": [2, 2, 3], "to": [14, 14, 13], "faces": { "north": { "texture": "#front", "uv": [0, 0, 16, 16] }, "south": { "texture": "#side", "uv": [0, 0, 16, 16] }, "east": { "texture": "#side", "uv": [0, 0, 16, 16], "rotation": 90 }, "west": { "texture": "#side", "uv": [0, 0, 16, 16], "rotation": 90 }, "up": { "texture": "#side", "uv": [0, 0, 16, 16] }, "down": { "texture": "#side", "uv": [0, 0, 16, 16] } } },
-    { "from": [3, 3, 13], "to": [13, 13, 16], "faces": { "south": { "texture": "#flange", "uv": [0, 0, 16, 16], "cullface": "south" }, "east": { "texture": "#flange", "uv": [0, 0, 3, 16] }, "west": { "texture": "#flange", "uv": [0, 0, 3, 16] }, "up": { "texture": "#flange", "uv": [0, 0, 16, 3] }, "down": { "texture": "#flange", "uv": [0, 0, 16, 3] } } }
-  ]
+  "loader": "neoforge:obj",
+  "model": "schematica:models/block/connector_hitch.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
+  "textures": {
+    "particle": "schematica:block/print_station_futuristic_panel",
+    "wood": "schematica:block/print_station_futuristic_white",
+    "panel": "schematica:block/print_station_futuristic_panel",
+    "emblem": "schematica:block/print_station_futuristic_gray",
+    "metal": "schematica:block/print_station_futuristic_white",
+    "gold": "schematica:block/print_station_futuristic_gray",
+    "symbol": "schematica:block/print_station_futuristic_cyan",
+    "dark": "schematica:block/print_station_futuristic_screen"
+  }
 }

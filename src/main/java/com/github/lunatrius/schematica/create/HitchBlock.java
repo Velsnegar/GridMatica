@@ -31,7 +31,7 @@ public class HitchBlock extends DirectionalKineticBlock implements IBE<HitchBloc
 
     static {
         for (final Direction front : Direction.values()) {
-            SHAPES[front.ordinal()] = Shapes.or(slab(front, 2, 3, 13), slab(front, 3, 13, 16), slab(front, 5, 0, 3));
+            SHAPES[front.ordinal()] = Shapes.or(slab(front, 2, 3, 13), slab(front, 3, 13, 16), slab(front, 4, 2, 3), slab(front, 6, 0, 2));
         }
     }
 
