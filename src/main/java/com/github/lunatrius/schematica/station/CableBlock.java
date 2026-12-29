@@ -27,10 +27,10 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
-/** Joins a station with its chests and sources of heat. It looks like the station it belongs to. */
+/** Joins a station with its chests and sources of heat. It looks like the station it belongs to. {@link ReliefCableBlock} is the one on a surface. */
 public class CableBlock extends Block implements SimpleWaterloggedBlock {
     public static final MapCodec<CableBlock> CODEC = simpleCodec(CableBlock::new);
-    private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final Map<Direction, EnumProperty<CableEnd>> ENDS = Util.make(new EnumMap<>(Direction.class), ends -> {
         for (final Direction direction : Direction.values()) {
             ends.put(direction, EnumProperty.create(direction.getSerializedName(), CableEnd.class));
@@ -41,11 +41,16 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
 
     public CableBlock(final Properties properties) {
         super(properties);
-        BlockState state = this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(StationBlock.SKIN, Skin.INDUSTRIAL);
+        registerDefaultState(alone(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(StationBlock.SKIN, Skin.INDUSTRIAL)));
+    }
+
+    /** Without any connection. */
+    protected BlockState alone(final BlockState original) {
+        BlockState state = original;
         for (final EnumProperty<CableEnd> end : ENDS.values()) {
             state = state.setValue(end, CableEnd.NONE);
         }
-        registerDefaultState(state);
+        return state;
     }
 
     private static VoxelShape[] shapes() {
@@ -66,7 +71,7 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     @Override
-    protected MapCodec<CableBlock> codec() {
+    protected MapCodec<? extends CableBlock> codec() {
         return CODEC;
     }
 
@@ -92,7 +97,12 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
         return connected(context.getLevel(), context.getClickedPos(), state);
     }
 
-    static BlockState connected(final Level level, final BlockPos pos, final BlockState original) {
+    static BlockState connected(final Level level, final BlockPos pos, final BlockState state) {
+        return ((CableBlock) state.getBlock()).connect(level, pos, state);
+    }
+
+    /** With the connections to what is around it. */
+    protected BlockState connect(final Level level, final BlockPos pos, final BlockState original) {
         BlockState state = original;
         for (final Direction direction : Direction.values()) {
             final BlockPos neighbour = pos.relative(direction);
@@ -104,6 +114,10 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     private static CableEnd end(final Level level, final BlockPos pos, final BlockState neighbour, final Direction direction) {
+        if (neighbour.getBlock() instanceof ReliefCableBlock) {
+            // Only the end that sticks out of the surface is in the middle of the block.
+            return neighbour.getValue(ReliefCableBlock.MOUNT) == direction ? CableEnd.CABLE : CableEnd.FLANGE;
+        }
         return neighbour.getBlock() instanceof CableBlock ? CableEnd.CABLE
                 : CableNetwork.connects(level, pos, neighbour, direction.getOpposite()) ? CableEnd.FLANGE : CableEnd.NONE;
     }
@@ -114,7 +128,12 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
         if (state.getValue(WATERLOGGED)) {
             accessor.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(accessor));
         }
-        return accessor instanceof Level level ? state.setValue(ENDS.get(direction), end(level, neighbourPos, neighbour, direction)) : state;
+        return accessor instanceof Level level ? changed(state, direction, neighbour, level, pos, neighbourPos) : state;
+    }
+
+    protected BlockState changed(final BlockState state, final Direction direction, final BlockState neighbour, final Level level, final BlockPos pos,
+            final BlockPos neighbourPos) {
+        return state.setValue(ENDS.get(direction), end(level, neighbourPos, neighbour, direction));
     }
 
     @Override
@@ -152,10 +171,10 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
 
     /** For schematics that are turned over, which the game itself never does. */
     public static BlockState upsideDown(final BlockState state) {
-        return moved(state, direction -> direction.getAxis() == Direction.Axis.Y ? direction.getOpposite() : direction);
+        return ((CableBlock) state.getBlock()).moved(state, direction -> direction.getAxis() == Direction.Axis.Y ? direction.getOpposite() : direction);
     }
 
-    private static BlockState moved(final BlockState original, final UnaryOperator<Direction> way) {
+    protected BlockState moved(final BlockState original, final UnaryOperator<Direction> way) {
         BlockState state = original;
         for (final Direction direction : Direction.values()) {
             state = state.setValue(ENDS.get(way.apply(direction)), original.getValue(ENDS.get(direction)));

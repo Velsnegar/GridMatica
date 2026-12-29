@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "schematica:models/block/print_cable_rclimb_rolled.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
+  "textures": {
+    "particle": "schematica:block/print_cable_core_futuristic",
+    "core": "schematica:block/print_cable_core_futuristic",
+    "tube": "schematica:block/print_cable_tube_futuristic",
+    "line": "schematica:block/print_cable_line_futuristic",
+    "ring": "schematica:block/print_cable_ring_futuristic",
+    "plate": "schematica:block/print_cable_plate_futuristic"
+  }
+}

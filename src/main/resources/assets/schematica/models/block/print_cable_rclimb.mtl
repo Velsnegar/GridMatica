@@ -1,0 +1,16 @@
+newmtl core
+Kd 1 1 1
+map_Kd #core
+
+newmtl line
+Kd 1 1 1
+map_Kd #line
+
+newmtl ring
+Kd 1 1 1
+map_Kd #ring
+
+newmtl tube
+Kd 1 1 1
+map_Kd #tube
+

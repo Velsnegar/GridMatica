@@ -56,11 +56,13 @@ public final class StationContent {
                     .lightLevel(state -> state.getValue(StationBlock.LIGHT) == Light.OFF ? 0 : 7));
     public static final DeferredBlock<CableBlock> CABLE = BLOCKS.registerBlock("print_cable", CableBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.5F).sound(SoundType.COPPER).noOcclusion());
+    public static final DeferredBlock<ReliefCableBlock> RELIEF_CABLE = BLOCKS.registerBlock("print_cable_relief", ReliefCableBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.5F).sound(SoundType.COPPER).noOcclusion());
     public static final DeferredBlock<PlugBlock> PLUG = BLOCKS.registerBlock("liquid_plug", PlugBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5F).sound(SoundType.COPPER).noOcclusion().isRedstoneConductor((state, level, pos) -> false));
     public static final DeferredItem<BlockItem> PLUG_ITEM = ITEMS.registerSimpleBlockItem(PLUG);
     public static final DeferredItem<BlockItem> STATION_ITEM = ITEMS.registerSimpleBlockItem(STATION);
-    public static final DeferredItem<BlockItem> CABLE_ITEM = ITEMS.registerSimpleBlockItem(CABLE);
+    public static final DeferredItem<CableItem> CABLE_ITEM = ITEMS.registerItem("print_cable", CableItem::new);
     public static final DeferredItem<WrenchItem> WRENCH = ITEMS.registerItem("wrench", WrenchItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<WandItem> WAND = ITEMS.registerItem("emerald_wand", WandItem::new, new Item.Properties().durability(WandItem.DURABILITY));
     public static final DeferredItem<GuideItem> GUIDE = ITEMS.registerItem("guide_book", GuideItem::new, new Item.Properties().stacksTo(1));

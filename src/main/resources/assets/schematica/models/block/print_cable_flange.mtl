@@ -1,0 +1,8 @@
+newmtl plate
+Kd 1 1 1
+map_Kd #plate
+
+newmtl ring
+Kd 1 1 1
+map_Kd #ring
+

@@ -6,6 +6,7 @@ The shapes are made with [Sculta](https://github.com/wrong-nebula/sculta); the s
 2. `java art/ObjFinish.java <raw.obj> src/main/resources/assets/schematica/models/item wrench 7 0.25 8`
    For the staff: `staff 8 -4 8`. Sculta writes neither materials nor pixel-aligned UV. This adds both, turns Y up, scales to blocks and splits the moving pieces into files. The shapes stay the same.
    For the station: export both scripts, then `java art/ObjFinish.java <raw.obj> src/main/resources/assets/schematica/models/block print_station 8 0 8` for each. Faces hidden inside of boxes are left out.
-3. Textures: `java art/ToolTextures.java src/main/resources/assets/schematica/textures/item` and `java art/StationTextures.java src/main/resources/assets/schematica/textures/block`
+   For the cables: `print_cable 8 0 8`, move `print_cable_item.*` to `models/item`, then `node art/CableStates.js` for the JSON files.
+3. Textures: `java art/ToolTextures.java src/main/resources/assets/schematica/textures/item` and `java art/StationTextures.java src/main/resources/assets/schematica/textures/block`, the same with `art/CableTextures.java`
 
 The JSON models load the OBJ files with `neoforge:obj`.

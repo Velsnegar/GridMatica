@@ -1,0 +1,8 @@
+newmtl core
+Kd 1 1 1
+map_Kd #core
+
+newmtl ring
+Kd 1 1 1
+map_Kd #ring
+
