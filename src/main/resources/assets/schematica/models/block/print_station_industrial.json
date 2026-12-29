@@ -1,8 +1,17 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "schematica:models/block/print_station_industrial.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
   "textures": {
-    "front": "schematica:block/print_station_front_industrial",
-    "side": "schematica:block/print_station_side_industrial",
-    "top": "schematica:block/print_station_top_industrial"
+    "particle": "schematica:block/print_station_industrial_panel",
+    "panel": "schematica:block/print_station_industrial_panel",
+    "wood": "schematica:block/print_station_industrial_wood",
+    "corner": "schematica:block/print_station_industrial_corner",
+    "gold": "schematica:block/print_station_industrial_gold",
+    "emblem": "schematica:block/print_station_industrial_emblem",
+    "metal": "schematica:block/print_station_industrial_metal",
+    "screen": "schematica:block/print_station_industrial_screen"
   }
 }

@@ -3,7 +3,7 @@ import java.util.*;
 
 /**
  * Makes the OBJ of Sculta ready for the neoforge:obj loader, without touching the shapes: pixels to blocks, Z up to Y up,
- * one file per moving piece, materials (Sculta writes none, and the loader skips faces without one) and one texture pixel per model pixel.
+ * one file per moving piece, no faces that are inside of another box, materials (Sculta writes none, and the loader skips faces without one) and one texture pixel per model pixel.
  * java art/ObjFinish.java <raw.obj> <output directory> <name> <shift x> <shift y> <shift z>
  */
 public class ObjFinish {
@@ -35,12 +35,13 @@ public class ObjFinish {
         final StringBuilder obj = new StringBuilder("# Sculta geometry, finished by art/ObjFinish.java\nmtllib " + name + ".mtl\n");
         final StringBuilder mtl = new StringBuilder();
         final Set<String> materials = new TreeSet<>();
+        final List<double[][]> boxes = boxes(parts, points);
         int count = 0;
         int faces = 0;
         for (final Part part : parts) {
             final String material = part.name.split("_")[1];
             if (materials.add(material)) {
-                mtl.append("newmtl ").append(material).append("\nKd 1 1 1\nmap_Kd #").append(material).append("\n\n");
+                mtl.append("newmtl ").append(material).append("\nKd 1 1 1\n").append(material.equals("glow") ? "Ka 1 1 1\n" : "").append("map_Kd #").append(material).append("\n\n");
             }
             final double[] low = {1e9, 1e9, 1e9};
             final double[] high = {-1e9, -1e9, -1e9};
@@ -52,8 +53,8 @@ public class ObjFinish {
             });
             obj.append("o ").append(part.name).append("\nusemtl ").append(material).append('\n');
             for (final int[] face : join(part.faces.stream().flatMap(whole -> split(whole, points).stream()).toList(), points)) {
-                {
-                    final double[] n = normal(face, points);
+                final double[] n = normal(face, points);
+                if (!isHidden(face, n, boxes, points)) {
                     final int axis = Math.abs(n[1]) > 0.707 ? 1 : Math.abs(n[0]) > Math.abs(n[2]) ? 0 : 2;
                     final int across = axis == 0 ? 2 : 0;
                     final int up = axis == 1 ? 2 : 1;
@@ -77,6 +78,53 @@ public class ObjFinish {
         Files.writeString(directory.resolve(name + ".obj"), obj);
         Files.writeString(directory.resolve(name + ".mtl"), mtl);
         System.out.println(name + ": " + faces + " faces, " + materials);
+    }
+
+    /** The parts, or pieces of a part, that are plain boxes. */
+    private static List<double[][]> boxes(final List<Part> parts, final List<double[]> points) {
+        final List<double[][]> result = new ArrayList<>();
+        for (final Part part : parts) {
+            final List<Set<Integer>> pieces = new ArrayList<>();
+            for (final int[] face : part.faces) {
+                final Set<Integer> piece = new TreeSet<>(Arrays.stream(face).boxed().toList());
+                pieces.removeIf(other -> !Collections.disjoint(piece, other) && piece.addAll(other) | true);
+                pieces.add(piece);
+            }
+            for (final Set<Integer> piece : pieces) {
+                final double[] low = {1e9, 1e9, 1e9};
+                final double[] high = {-1e9, -1e9, -1e9};
+                for (final int i : piece) {
+                    for (int a = 0; a < 3; a++) {
+                        low[a] = Math.min(low[a], points.get(i)[a]);
+                        high[a] = Math.max(high[a], points.get(i)[a]);
+                    }
+                }
+                if (piece.size() == 8 && piece.stream().map(points::get).allMatch(p -> {
+                    for (int a = 0; a < 3; a++) {
+                        if (Math.min(p[a] - low[a], high[a] - p[a]) > 1e-6) {
+                            return false;
+                        }
+                    }
+                    return true;
+                })) {
+                    result.add(new double[][] {low, high});
+                }
+            }
+        }
+        return result;
+    }
+
+    /** Whether there is a box right in front of the whole face. */
+    private static boolean isHidden(final int[] face, final double[] n, final List<double[][]> boxes, final List<double[]> points) {
+        return boxes.stream().anyMatch(box -> Arrays.stream(face).mapToObj(points::get).allMatch(p -> {
+            for (int a = 0; a < 3; a++) {
+                final double front = p[a] + n[a] * 1e-3;
+                if (front < box[0][a] - 1e-6 || front > box[1][a] + 1e-6) {
+                    return false;
+                }
+            }
+            return true;
+        }));
     }
 
     /** The loader only looks at the first four corners of a face, so larger ones are cut into triangles, one ear after the other. */

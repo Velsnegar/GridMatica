@@ -98,7 +98,7 @@ interface GuidePicture {
         };
     }
 
-    /** The colours of the lamp, from top to bottom. */
+    /** The colours of the lamp, from top to bottom. Yellow and red blink. */
     static GuidePicture lamps() {
         final int[] colors = { Ui.GREEN, Ui.YELLOW, Ui.RED };
         return (graphics, x, y, mouseX, mouseY) -> {
@@ -107,7 +107,7 @@ interface GuidePicture {
             final int lit = turn(1200, colors.length);
             for (int i = 0; i < colors.length; i++) {
                 final int color = 0xFF000000 | colors[i];
-                Ui.box(graphics, left + 4, y + 6 + i * 25, 20, 23, i == lit ? color : (color & 0xFEFEFE) >> 1 | 0xFF000000, 0xFF15181E);
+                Ui.box(graphics, left + 4, y + 6 + i * 25, 20, 23, i == lit && (i == 0 || turn(300, 2) == 0) ? color : (color & 0xFEFEFE) >> 1 | 0xFF000000, 0xFF15181E);
             }
             return ItemStack.EMPTY;
         };

@@ -1,1 +1,15 @@
-{ "parent": "schematica:block/print_station_industrial" }
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "schematica:block/print_station_industrial_panel"
+  },
+  "children": {
+    "block": {
+      "parent": "schematica:block/print_station_industrial"
+    },
+    "lamp": {
+      "parent": "schematica:block/print_station_lamp_off"
+    }
+  }
+}

@@ -52,7 +52,7 @@ public final class StationContent {
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Schematica.MODID);
 
     public static final DeferredBlock<StationBlock> STATION = BLOCKS.registerBlock("print_station", StationBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().sound(SoundType.METAL)
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
                     .lightLevel(state -> state.getValue(StationBlock.LIGHT) == Light.OFF ? 0 : 7));
     public static final DeferredBlock<CableBlock> CABLE = BLOCKS.registerBlock("print_cable", CableBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(0.5F).sound(SoundType.COPPER).noOcclusion());

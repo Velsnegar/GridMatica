@@ -1,0 +1,24 @@
+newmtl corner
+Kd 1 1 1
+map_Kd #corner
+
+newmtl cyan
+Kd 1 1 1
+map_Kd #cyan
+
+newmtl gray
+Kd 1 1 1
+map_Kd #gray
+
+newmtl panel
+Kd 1 1 1
+map_Kd #panel
+
+newmtl screen
+Kd 1 1 1
+map_Kd #screen
+
+newmtl white
+Kd 1 1 1
+map_Kd #white
+

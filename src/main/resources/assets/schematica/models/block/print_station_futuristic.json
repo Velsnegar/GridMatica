@@ -1,8 +1,16 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "schematica:models/block/print_station_futuristic.obj",
+  "flip_v": true,
+  "render_type": "minecraft:solid",
   "textures": {
-    "front": "schematica:block/print_station_front_futuristic",
-    "side": "schematica:block/print_station_side_futuristic",
-    "top": "schematica:block/print_station_top_futuristic"
+    "particle": "schematica:block/print_station_futuristic_panel",
+    "panel": "schematica:block/print_station_futuristic_panel",
+    "white": "schematica:block/print_station_futuristic_white",
+    "corner": "schematica:block/print_station_futuristic_corner",
+    "gray": "schematica:block/print_station_futuristic_gray",
+    "cyan": "schematica:block/print_station_futuristic_cyan",
+    "screen": "schematica:block/print_station_futuristic_screen"
   }
 }
