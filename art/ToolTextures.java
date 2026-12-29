@@ -3,7 +3,7 @@ import java.io.File;
 import java.util.Random;
 import javax.imageio.ImageIO;
 
-/** Paints the 16x16 textures of the wrench and the staff in the colors of the book. java art/ToolTextures.java <directory> */
+/** Paints the 16x16 textures of the wrench, the staff and the speed upgrades in the colors of the book. java art/ToolTextures.java <directory> */
 public class ToolTextures {
     interface Paint {
         int at(int x, int y, Random random);
@@ -23,6 +23,10 @@ public class ToolTextures {
         });
         // Long grain, with a knot here and there.
         write(args[0], "tool_wood", (x, y, random) -> random.nextInt(9) == 0 ? 0x20140C : wood[(x + (y / 5)) % wood.length]);
+        // For the speed upgrades: gears, unlit studs and the core of the last one.
+        write(args[0], "upgrade_gear", (x, y, random) -> random.nextInt(3) == 0 ? 0x7C7C7A : 0x8A8A88);
+        write(args[0], "upgrade_dark", (x, y, random) -> 0x18181B);
+        write(args[0], "upgrade_glow", (x, y, random) -> random.nextInt(3) == 0 ? 0xFFD75A : 0xFFB02E);
         // Facets of the emerald.
         write(args[0], "tool_emerald", (x, y, random) -> (x + y) % 4 == 0 ? 0x7BF5A6 : (x + y) % 4 == 1 ? 0x41F384 : (x + y) % 4 == 2 ? 0x17DD62 : 0x00AA2C);
     }
