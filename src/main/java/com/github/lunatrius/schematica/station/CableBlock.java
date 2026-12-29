@@ -114,10 +114,6 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     private static CableEnd end(final Level level, final BlockPos pos, final BlockState neighbour, final Direction direction) {
-        if (neighbour.getBlock() instanceof ReliefCableBlock) {
-            // Only the end that sticks out of the surface is in the middle of the block.
-            return neighbour.getValue(ReliefCableBlock.MOUNT) == direction ? CableEnd.CABLE : CableEnd.FLANGE;
-        }
         return neighbour.getBlock() instanceof CableBlock ? CableEnd.CABLE
                 : CableNetwork.connects(level, pos, neighbour, direction.getOpposite()) ? CableEnd.FLANGE : CableEnd.NONE;
     }
