@@ -16,6 +16,8 @@ import java.util.TreeMap;
 
 /** The format of the Litematica mod (.litematic). Read only. All regions are merged into one schematic. */
 final class LitematicaFormat {
+    private static final int MIN_BITS = 2;
+
     /**
      * @param position the corner the player selected first; positions of entities count from here
      * @param min the lowest corner; blocks and block entities count from here
@@ -49,8 +51,9 @@ final class LitematicaFormat {
         for (final Region region : regions) {
             min = BlockPos.min(min, region.min);
             max = BlockPos.max(max, region.min.offset(region.size));
+            checkLength(region, MIN_BITS);
         }
-        final Schematic schematic = new Schematic(max.getX() - min.getX(), max.getY() - min.getY(), max.getZ() - min.getZ());
+        final Schematic schematic = Schematic.toFill(max.getX() - min.getX(), max.getY() - min.getY(), max.getZ() - min.getZ());
         schematic.setAuthor(tag.getCompound("Metadata").getString("Author"));
 
         final Map<String, Integer> unknown = new TreeMap<>();
@@ -67,19 +70,26 @@ final class LitematicaFormat {
             final int version, final Map<String, Integer> unknown) throws IOException {
         final int width = region.size.getX();
         final int length = region.size.getZ();
-        final int volume = Schematic.volume(width, region.size.getY(), length);
         final Palette palette = new Palette(region.tag.getList("BlockStatePalette", Tag.TAG_COMPOUND), fixer, version);
-        final int bits = Math.max(2, 32 - Integer.numberOfLeadingZeros(palette.size() - 1));
+        final int bits = Math.max(MIN_BITS, 32 - Integer.numberOfLeadingZeros(palette.size() - 1));
+        final int volume = checkLength(region, bits);
         final long[] packed = region.tag.getLongArray("BlockStates");
-        if ((long) packed.length * 64 < (long) volume * bits) {
-            throw new IOException("Expected " + volume + " blocks of " + bits + " bits, found only " + packed.length + " longs");
-        }
         final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < volume; i++) {
             pos.setWithOffset(offset, i % width, i / width / length, i / width % length);
             palette.place(schematic, pos, unpack(packed, bits, i));
         }
         palette.addUnknownTo(unknown);
+    }
+
+    /** @return how many blocks the region has */
+    private static int checkLength(final Region region, final int bits) throws IOException {
+        final int volume = Schematic.volume(region.size.getX(), region.size.getY(), region.size.getZ());
+        final int longs = region.tag.getLongArray("BlockStates").length;
+        if ((long) longs * 64 < (long) volume * bits) {
+            throw new IOException("Expected " + volume + " blocks of " + bits + " bits, found only " + longs + " longs");
+        }
+        return volume;
     }
 
     /** Values are packed without gaps, so they can span two longs. */

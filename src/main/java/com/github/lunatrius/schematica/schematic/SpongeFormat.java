@@ -25,15 +25,20 @@ final class SpongeFormat {
         final int width = tag.getShort("Width") & 0xFFFF;
         final int height = tag.getShort("Height") & 0xFFFF;
         final int length = tag.getShort("Length") & 0xFFFF;
-        final Schematic schematic = new Schematic(width, height, length);
-        schematic.setAuthor(tag.getCompound("Metadata").getString("Author"));
-
         // Since version 3 the block data has a compound of its own, and extra data is no longer mixed with position and ID.
         final boolean nested = tag.getInt("Version") >= 3;
         final CompoundTag blocks = nested ? tag.getCompound("Blocks") : tag;
+        final boolean filled = !nested || tag.contains("Blocks", Tag.TAG_COMPOUND);
+        final byte[] data = blocks.getByteArray(nested ? "Data" : "BlockData");
+        if (filled && data.length < Schematic.volume(width, height, length)) {
+            throw new IOException("Expected at least one byte for each of " + width + "x" + height + "x" + length + " blocks, found " + data.length);
+        }
+        final Schematic schematic = Schematic.toFill(width, height, length);
+        schematic.setAuthor(tag.getCompound("Metadata").getString("Author"));
+
         final Palette palette = new Palette(readPalette(blocks.getCompound("Palette")), fixer, version);
-        if (!nested || tag.contains("Blocks", Tag.TAG_COMPOUND)) {
-            readBlocks(schematic, palette, blocks.getByteArray(nested ? "Data" : "BlockData"));
+        if (filled) {
+            readBlocks(schematic, palette, data);
         }
 
         final ListTag blockEntities = blocks.getList(blocks.contains("BlockEntities", Tag.TAG_LIST) ? "BlockEntities" : "TileEntities", Tag.TAG_COMPOUND);

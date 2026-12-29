@@ -27,7 +27,7 @@ final class StructureFormat {
                 NbtUtils.getDataVersion(original, DEFAULT_DATA_VERSION));
 
         final ListTag size = tag.getList("size", Tag.TAG_INT);
-        final Schematic schematic = new Schematic(size.getInt(0), size.getInt(1), size.getInt(2));
+        final Schematic schematic = Schematic.toFill(size.getInt(0), size.getInt(1), size.getInt(2));
         schematic.setAuthor(tag.getString("author"));
 
         // "palettes" holds random variants of the same structure; like vanilla's first choice, use the first one.

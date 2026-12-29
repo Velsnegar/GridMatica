@@ -49,7 +49,7 @@ final class LegacySchematicFormat {
             throw new IOException("Expected " + volume + " metadata values, found " + metadata.length);
         }
 
-        final Schematic schematic = new Schematic(width, height, length);
+        final Schematic schematic = Schematic.toFill(width, height, length);
         final Map<String, Integer> unknown = new TreeMap<>();
         final Map<String, CompoundTag> unknownEntries = new HashMap<>();
         final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();

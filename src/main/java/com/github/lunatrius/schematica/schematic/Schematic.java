@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -24,6 +25,8 @@ import java.util.function.Function;
  * positions relative to the schematic, until something needs a live instance.
  */
 public class Schematic {
+    private static final int BYTES_PER_BLOCK = 4;
+
     private final int width;
     private final int height;
     private final int length;
@@ -40,6 +43,14 @@ public class Schematic {
         this.length = length;
         this.blocks = new BlockState[volume(width, height, length)];
         Arrays.fill(this.blocks, Blocks.AIR.defaultBlockState());
+    }
+
+    /** An empty one for a file to fill. A damaged file may ask for more than the game has, and then nothing else would work either. */
+    static Schematic toFill(final int width, final int height, final int length) throws IOException {
+        if (volume(width, height, length) > Runtime.getRuntime().maxMemory() / 4 / BYTES_PER_BLOCK) {
+            throw new IOException("Not enough memory for a schematic of " + width + "x" + height + "x" + length);
+        }
+        return new Schematic(width, height, length);
     }
 
     static int volume(final int width, final int height, final int length) {
