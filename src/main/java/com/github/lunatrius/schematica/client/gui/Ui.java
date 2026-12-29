@@ -1,6 +1,7 @@
 package com.github.lunatrius.schematica.client.gui;
 
 import com.github.lunatrius.schematica.Schematica;
+import com.github.lunatrius.schematica.config.ClientConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -122,15 +123,28 @@ public final class Ui {
         }
     }
 
-    /** What is shown beside the crosshair or in a corner of the screen, with a mark in a colour of its own. */
-    public static void note(final GuiGraphics graphics, final int x, final int y, final int width, final int height, final int mark) {
-        box(graphics, x, y, width, height, 0xD829160A, 0xFF8C7041);
-        graphics.fill(x + 1, y + 1, x + 3, y + height - 1, mark);
-        for (final int left : new int[] { x, x + width - 2 }) {
-            for (final int top : new int[] { y, y + height - 2 }) {
-                graphics.fill(left, top, left + 2, top + 2, ACCENT);
-            }
-        }
+    /**
+     * What is shown beside the crosshair or in a corner of the screen, with a mark in a colour of its own. The player chooses how
+     * strong and how large it is; the content is drawn as if it had its usual size.
+     */
+    public static void note(final GuiGraphics graphics, final int x, final int y, final int width, final int height, final int mark, final Runnable content) {
+        final int opacity = ClientConfig.NOTE_OPACITY.get();
+        final float size = Math.min(ClientConfig.NOTE_SIZE.get() / 100F, Math.min((graphics.guiWidth() - x - 2F) / width, (graphics.guiHeight() - y - 2F) / height));
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        graphics.pose().scale(size, size, 1);
+        graphics.pose().translate(-x, -y, 0);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, faded(0x29160A, opacity));
+        // The edge can still be seen when the inside hardly can.
+        final int edge = Math.min(100, opacity * 3 / 2);
+        graphics.renderOutline(x, y, width, height, faded(BRASS, edge));
+        graphics.fill(x + 1, y + 1, x + 3, y + height - 1, faded(mark, edge));
+        content.run();
+        graphics.pose().popPose();
+    }
+
+    private static int faded(final int color, final int percent) {
+        return 255 * percent / 100 << 24 | color & 0xFFFFFF;
     }
 
     /** Text in ink, without a shadow. */
@@ -198,6 +212,16 @@ public final class Ui {
             ".#####.",
             "###.###",
             "##...##" };
+    static final String[] GEAR = {
+            "...###...",
+            ".#######.",
+            ".##...##.",
+            "##.....##",
+            "##.....##",
+            "##.....##",
+            ".##...##.",
+            ".#######.",
+            "...###..." };
     static final String[] ARROW = {
             "....#...",
             "....##..",

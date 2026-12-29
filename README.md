@@ -49,6 +49,7 @@ In survival mode and on servers, a Printing Station builds the hologram by itsel
   up to three times.
 - A button changes the station, its cables and what is plugged into it between the industrial and the futuristic look.
 - Small sparks and a quiet click show where it puts a block. Each player can switch them off with `printSparks` and `printSound`.
+- The gear in the bar of every window changes how strong and how large the notes on the screen are.
 
 The Printing Wrench selects areas and moves the schematic. Sneak and right-click with it, or with a wrench of another mod, to
 take off a station, a cable, a hitch or a plug.

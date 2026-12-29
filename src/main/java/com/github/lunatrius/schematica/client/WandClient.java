@@ -283,19 +283,20 @@ public final class WandClient {
                 lines.add(Component.translatable("schematica.wand.lost").withStyle(ChatFormatting.RED));
             }
         }
-        lines.add(Component.translatable("schematica.wand.hint.pick").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("schematica.wand.hint.pick").withColor(0xE4DACA));
         lines.add(Component.translatable("schematica.wand.hint.keys", KeyBindings.WAND_GROW.getTranslatedKeyMessage(), KeyBindings.WAND_SHRINK.getTranslatedKeyMessage(),
-                KeyBindings.WAND_UNDO.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
+                KeyBindings.WAND_UNDO.getTranslatedKeyMessage()).withColor(0xE4DACA));
 
         final GuiGraphics graphics = event.getGuiGraphics();
         final int left = block == Blocks.AIR ? 11 : 31;
         final int width = lines.stream().mapToInt(minecraft.font::width).max().orElse(0);
-        Ui.note(graphics, 4, 4, left + width + 2, lines.size() * 11 + 7, 0xFF2FBF6B);
-        if (block != Blocks.AIR) {
-            graphics.renderItem(new ItemStack(block), 11, 8);
-        }
-        for (int i = 0; i < lines.size(); i++) {
-            graphics.drawString(minecraft.font, lines.get(i), left, 8 + i * 11, 0xFFFFFF);
-        }
+        Ui.note(graphics, 4, 4, left + width + 2, lines.size() * 11 + 7, 0xFF2FBF6B, () -> {
+            if (block != Blocks.AIR) {
+                graphics.renderItem(new ItemStack(block), 11, 8);
+            }
+            for (int i = 0; i < lines.size(); i++) {
+                graphics.drawString(minecraft.font, lines.get(i), left, 8 + i * 11, 0xFFFFFF);
+            }
+        });
     }
 }

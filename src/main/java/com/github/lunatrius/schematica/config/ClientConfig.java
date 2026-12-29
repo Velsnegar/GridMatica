@@ -34,6 +34,9 @@ public final class ClientConfig {
     public static final ModConfigSpec.IntValue RENDER_DISTANCE;
     public static final ModConfigSpec.BooleanValue PRINT_SPARKS;
     public static final ModConfigSpec.BooleanValue PRINT_SOUND;
+    /** In percent. */
+    public static final ModConfigSpec.IntValue NOTE_OPACITY;
+    public static final ModConfigSpec.IntValue NOTE_SIZE;
     // printer
     public static final ModConfigSpec.EnumValue<ReplaceMode> REPLACE_MODE;
     public static final ModConfigSpec.BooleanValue PROTECT_BLOCK_ENTITIES;
@@ -74,6 +77,8 @@ public final class ClientConfig {
         RENDER_DISTANCE = option("renderDistance", "Schematic render distance.").defineInRange("renderDistance", 8, 2, 16);
         PRINT_SPARKS = option("printSparks", "Small sparks where a print station puts a block.").define("printSparks", true);
         PRINT_SOUND = option("printSound", "A quiet click when a print station puts a block.").define("printSound", true);
+        NOTE_OPACITY = option("noteOpacity", "How strong the background of the notes on the screen is, in percent. 0 leaves only the text.").defineInRange("noteOpacity", 50, 0, 100);
+        NOTE_SIZE = option("noteSize", "How large the notes on the screen are, in percent.").defineInRange("noteSize", 100, 50, 150);
         BUILDER.pop();
 
         push("printer");

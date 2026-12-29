@@ -60,14 +60,14 @@ public record PlugView(FluidStack liquid, int capacity, int ticks, boolean mater
     public List<Component> lines() {
         final List<Component> lines = new ArrayList<>();
         if (this.liquid.isEmpty()) {
-            lines.add(Component.translatable("schematica.plug.empty").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("schematica.plug.empty").withColor(0xE4DACA));
         } else {
             lines.add(amount(this.liquid.getHoverName(), this.liquid.getAmount()));
             if (this.problem != Problem.LOCKED) {
                 lines.add(use());
             }
             if (this.ticks > 0) {
-                lines.add(Component.translatable("schematica.plug.ticks", String.format("%,d", this.ticks)).withStyle(ChatFormatting.GRAY));
+                lines.add(Component.translatable("schematica.plug.ticks", String.format("%,d", this.ticks)).withColor(0xE4DACA));
             }
         }
         if (this.problem != Problem.NONE) {

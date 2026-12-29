@@ -102,9 +102,10 @@ public final class PlugRenderer implements BlockEntityRenderer<PlugBlockEntity> 
         final int width = lines.stream().mapToInt(minecraft.font::width).max().orElse(0);
         final int x = event.getGuiGraphics().guiWidth() / 2 + 14;
         final int y = event.getGuiGraphics().guiHeight() / 2 + 8;
-        Ui.note(event.getGuiGraphics(), x, y, width + 13, lines.size() * 11 + 6, plug.getView().isUseful() ? 0xFF6EE59A : 0xFFFF7B7B);
-        for (int i = 0; i < lines.size(); i++) {
-            event.getGuiGraphics().drawString(minecraft.font, lines.get(i), x + 7, y + 4 + i * 11, 0xFFFFFF);
-        }
+        Ui.note(event.getGuiGraphics(), x, y, width + 13, lines.size() * 11 + 6, plug.getView().isUseful() ? 0xFF6EE59A : 0xFFFF7B7B, () -> {
+            for (int i = 0; i < lines.size(); i++) {
+                event.getGuiGraphics().drawString(minecraft.font, lines.get(i), x + 7, y + 4 + i * 11, 0xFFFFFF);
+            }
+        });
     }
 }

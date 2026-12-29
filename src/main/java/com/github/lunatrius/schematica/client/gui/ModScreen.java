@@ -110,6 +110,8 @@ public abstract class ModScreen extends Screen {
         }
         addRenderableWidget(new UiButton(this.x + this.w - 9, barTop() + 1, 13, 13, Component.translatable("schematica.gui.close"),
                 () -> this.minecraft.setScreen(null)).glyph(Ui.CROSS, Ui.LIGHT));
+        addRenderableWidget(new UiButton(this.x + this.w - 23, barTop() + 1, 13, 13, Component.translatable("schematica.gui.notes"),
+                () -> this.minecraft.setScreen(new NotesScreen(this))).glyph(Ui.GEAR, Ui.LIGHT).tooltip(Component.translatable("schematica.gui.notes")));
         if (this.tab != null && this.tab.needsSchematic && this.placement == null) {
             addRenderableWidget(new UiButton(this.x + this.w / 2 - 70, this.y + this.h / 2, 140, 20, Component.translatable("schematica.gui.loadfirst"),
                     () -> this.minecraft.setScreen(Tab.LOAD.open())).fill(Ui.GO));
@@ -150,8 +152,8 @@ public abstract class ModScreen extends Screen {
         } else {
             final Schematic schematic = this.placement.getSchematic();
             final String size = schematic.getWidth() + " x " + schematic.getHeight() + " x " + schematic.getLength();
-            graphics.drawString(this.font, size, this.x + this.w - 14 - this.font.width(size), barTop() + 4, Ui.LIGHT_DIM);
-            Ui.light(graphics, this.font, Component.literal(this.placement.getName()), this.x, barTop() + 4, this.w - this.font.width(size) - 22, Ui.LIGHT_GOLD);
+            graphics.drawString(this.font, size, this.x + this.w - 28 - this.font.width(size), barTop() + 4, Ui.LIGHT_DIM);
+            Ui.light(graphics, this.font, Component.literal(this.placement.getName()), this.x, barTop() + 4, this.w - this.font.width(size) - 36, Ui.LIGHT_GOLD);
         }
         renderContent(graphics, mouseX, mouseY);
     }
@@ -183,8 +185,8 @@ public abstract class ModScreen extends Screen {
     @Nullable
     private WindowFrame.Grip gripAt(final double mouseX, final double mouseY) {
         final WindowFrame.Grip found = this.frame.gripAt(mouseX, mouseY, barTop(), barTop() + STATUS_HEIGHT);
-        // The button to close is on the bar.
-        return found != null && found.move() && mouseX >= this.x + this.w - 10 ? null : found;
+        // The buttons are on the bar.
+        return found != null && found.move() && mouseX >= this.x + this.w - 24 ? null : found;
     }
 
     @Override

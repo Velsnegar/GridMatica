@@ -9,6 +9,8 @@ import com.github.lunatrius.schematica.station.WrenchUse;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -234,21 +236,22 @@ public final class ToolHandler {
         if (minecraft.options.hideGui || minecraft.screen != null || minecraft.getDebugOverlay().showDebugScreen()) {
             return;
         }
-        final List<Component> lines = new ArrayList<>();
         if (isActive()) {
-            describe(lines);
+            renderNote(event.getGuiGraphics());
         }
+    }
 
-        if (lines.isEmpty()) {
-            return;
-        }
-        final int width = lines.stream().mapToInt(minecraft.font::width).max().orElse(0);
-        Ui.note(event.getGuiGraphics(), 4, 4, width + 13, lines.size() * 11 + 7, Ui.ACCENT);
-        int y = 8;
-        for (final Component line : lines) {
-            event.getGuiGraphics().drawString(minecraft.font, line, 11, y, 0xFFFFFF);
-            y += 11;
-        }
+    /** What the wrench does now. */
+    public static void renderNote(final GuiGraphics graphics) {
+        final Font font = Minecraft.getInstance().font;
+        final List<Component> lines = new ArrayList<>();
+        describe(lines);
+        final int width = lines.stream().mapToInt(font::width).max().orElse(0);
+        Ui.note(graphics, 4, 4, width + 13, lines.size() * 11 + 7, Ui.ACCENT, () -> {
+            for (int i = 0; i < lines.size(); i++) {
+                graphics.drawString(font, lines.get(i), 11, 8 + i * 11, 0xFFFFFF);
+            }
+        });
     }
 
     private static void describe(final List<Component> lines) {
@@ -272,7 +275,7 @@ public final class ToolHandler {
             lines.add(hint("hint.corners"));
             lines.add(hint("hint.part"));
             lines.add(hint("hint.clear"));
-            lines.add(text("hint.save", KeyBindings.SAVE.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY));
+            lines.add(text("hint.save", KeyBindings.SAVE.getTranslatedKeyMessage()).withColor(0xE4DACA));
         } else {
             final Placement placement = ClientSchematic.get();
             lines.add(placement == null ? Component.translatable("schematica.gui.noschematic") : position("origin", placement.getOrigin()));
@@ -290,7 +293,7 @@ public final class ToolHandler {
     }
 
     private static Component hint(final String key) {
-        return text(key).withStyle(ChatFormatting.GRAY);
+        return text(key).withColor(0xE4DACA);
     }
 
     private static MutableComponent text(final String key, final Object... args) {
