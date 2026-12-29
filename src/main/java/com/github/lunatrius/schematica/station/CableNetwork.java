@@ -346,9 +346,13 @@ final class CableNetwork {
     Map<Item, Integer> countItems(final ServerLevel level) {
         final long begin = Perf.begin();
         final Map<Item, Integer> items = new HashMap<>();
+        final Set<IItemHandler> counted = Collections.newSetFromMap(new IdentityHashMap<>());
         for (final BlockPos pos : this.chests) {
             final IItemHandler handler = contents(level, pos);
-            for (int slot = 0; handler != null && slot < handler.getSlots(); slot++) {
+            if (handler == null || !counted.add(handler)) {
+                continue; // nothing, or another block of the same storage
+            }
+            for (int slot = 0; slot < handler.getSlots(); slot++) {
                 final ItemStack stack = handler.getStackInSlot(slot);
                 if (!stack.isEmpty() && isPlain(stack, stack.getItem())) {
                     items.merge(stack.getItem(), stack.getCount(), (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
@@ -393,6 +397,22 @@ final class CableNetwork {
         }
         Perf.EXTRACT.end(begin);
         return count - left;
+    }
+
+    /**
+     * Whether the chest that comes next has all of them. When it takes several chests, they may be blocks of one large
+     * storage, and then each of its items was found more than once. Only taking them shows how many there are.
+     */
+    boolean isInOneChest(final ServerLevel level, final Item item, final int count) {
+        final int[] last = this.found.get(item);
+        final IItemHandler handler = last == null || last[0] >= this.chests.size() ? null : contents(level, this.chests.get(last[0]));
+        int left = count;
+        for (int slot = 0; handler != null && slot < handler.getSlots() && left > 0; slot++) {
+            if (isPlain(handler.getStackInSlot(slot), item)) {
+                left -= handler.extractItem(slot, left, true).getCount();
+            }
+        }
+        return left <= 0;
     }
 
     /** Puts a stack into the chests and returns what does not fit. */

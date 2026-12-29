@@ -676,6 +676,10 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
             this.missing = bucketOf(liquidNeeded); // some of it was just burnt
             return StationStatus.NO_MATERIAL;
         }
+        final Map<Item, Integer> taken = takeFromSeveral(items);
+        if (taken == null) {
+            return StationStatus.NO_MATERIAL;
+        }
 
         final List<BlockSnapshot> erased = new ArrayList<>();
         for (final BlockPos target : inTheWay) {
@@ -690,10 +694,11 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         }
         if (!placed || !build(player, parts)) {
             erased.forEach(snapshot -> snapshot.restore(FLAGS)); // nothing is erased for a block that may not be placed
+            taken.forEach(this::giveBack);
             return StationStatus.PROTECTED;
         }
         this.heat -= heatNeeded;
-        pay(items);
+        pay(items, taken.keySet());
         if (plug != null) {
             plug.useBlock();
         }
@@ -786,9 +791,35 @@ public class StationBlockEntity extends BlockEntity implements MenuProvider {
         return true;
     }
 
-    private void pay(final Map<Item, Integer> cost) {
+    /** Takes what is spread over several chests before the block is placed. Returns null, and gives all of it back, if that was less than it looked. */
+    @Nullable
+    private Map<Item, Integer> takeFromSeveral(final Map<Item, Integer> cost) {
+        final Map<Item, Integer> taken = new HashMap<>();
+        for (final Map.Entry<Item, Integer> entry : cost.entrySet()) {
+            if (entry.getValue() > 1 && !this.network.isInOneChest(level(), entry.getKey(), entry.getValue())) {
+                final int count = this.network.extract(level(), entry.getKey(), entry.getValue(), false);
+                taken.put(entry.getKey(), count);
+                if (count < entry.getValue()) {
+                    taken.forEach(this::giveBack);
+                    this.missing = entry.getKey();
+                    return null;
+                }
+            }
+        }
+        return taken;
+    }
+
+    private void giveBack(final Item item, final int count) {
+        for (int left = count; left > 0; left -= item.getDefaultMaxStackSize()) {
+            give(new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
+        }
+    }
+
+    private void pay(final Map<Item, Integer> cost, final Set<Item> taken) {
         cost.forEach((item, count) -> {
-            this.network.extract(level(), item, count, false);
+            if (!taken.contains(item)) {
+                this.network.extract(level(), item, count, false);
+            }
             final ItemStack empty = StationRules.remainder(item);
             if (!empty.isEmpty()) {
                 give(empty.copyWithCount(count));
