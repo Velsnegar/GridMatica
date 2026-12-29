@@ -383,9 +383,11 @@ final class CableNetwork {
             }
             final int from = i == 0 ? firstSlot : 0;
             final int to = i == this.chests.size() ? Math.min(firstSlot, handler.getSlots()) : handler.getSlots();
+            boolean refused = false;
             for (int slot = from; slot < to && left > 0; slot++) {
                 if (isPlain(handler.getStackInSlot(slot), item)) {
                     final int taken = handler.extractItem(slot, left, simulate).getCount();
+                    refused |= taken == 0;
                     left -= taken;
                     if (taken > 0 && !remembered) {
                         remembered = true;
@@ -393,6 +395,9 @@ final class CableNetwork {
                         last[1] = slot;
                     }
                 }
+            }
+            if (refused && left > 0) {
+                left -= extractFromSides(level, this.chests.get(number), item, left, simulate);
             }
         }
         Perf.EXTRACT.end(begin);
@@ -415,6 +420,32 @@ final class CableNetwork {
         return left <= 0;
     }
 
+    private static boolean hasEmptySlot(final IItemHandler handler) {
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            if (handler.getStackInSlot(slot).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Some mods only show what is inside to those who do not say from which side they ask. */
+    private static int extractFromSides(final ServerLevel level, final BlockPos pos, final Item item, final int count, final boolean simulate) {
+        int left = count;
+        for (final Direction side : DIRECTIONS) {
+            final IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+            for (int slot = 0; handler != null && slot < handler.getSlots() && left > 0; slot++) {
+                if (isPlain(handler.getStackInSlot(slot), item)) {
+                    left -= handler.extractItem(slot, left, simulate).getCount();
+                }
+            }
+            if (left <= 0 || simulate && left < count) {
+                break; // the other sides would show the same items again
+            }
+        }
+        return count - left;
+    }
+
     /** Puts a stack into the chests and returns what does not fit. */
     ItemStack insert(final ServerLevel level, final ItemStack stack) {
         ItemStack left = stack;
@@ -423,7 +454,14 @@ final class CableNetwork {
                 break;
             }
             final IItemHandler handler = contents(level, pos);
-            left = handler == null ? left : ItemHandlerHelper.insertItemStacked(handler, left, false);
+            if (handler == null) {
+                continue;
+            }
+            left = ItemHandlerHelper.insertItemStacked(handler, left, false);
+            for (int i = 0; i < DIRECTIONS.length && !left.isEmpty() && hasEmptySlot(handler); i++) {
+                final IItemHandler side = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, DIRECTIONS[i]);
+                left = side == null ? left : ItemHandlerHelper.insertItemStacked(side, left, false);
+            }
         }
         return left;
     }
