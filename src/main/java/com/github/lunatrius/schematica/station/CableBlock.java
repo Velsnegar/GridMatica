@@ -44,6 +44,10 @@ public class CableBlock extends Block implements SimpleWaterloggedBlock {
         registerDefaultState(alone(this.stateDefinition.any().setValue(WATERLOGGED, false).setValue(StationBlock.SKIN, Skin.INDUSTRIAL)));
     }
 
+    public static CableEnd end(final BlockState state, final Direction side) {
+        return state.getValue(ENDS.get(side));
+    }
+
     /** Without any connection. */
     protected BlockState alone(final BlockState original) {
         BlockState state = original;

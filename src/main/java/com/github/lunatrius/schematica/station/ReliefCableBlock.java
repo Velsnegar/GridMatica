@@ -31,9 +31,9 @@ import java.util.function.UnaryOperator;
 public class ReliefCableBlock extends CableBlock {
     public static final MapCodec<CableBlock> CODEC = simpleCodec(ReliefCableBlock::new);
     /** Where the surface is. */
-    static final DirectionProperty MOUNT = BlockStateProperties.FACING;
+    public static final DirectionProperty MOUNT = BlockStateProperties.FACING;
     /** Whether something is connected right opposite of the surface. */
-    private static final BooleanProperty AWAY = BooleanProperty.create("away");
+    public static final BooleanProperty AWAY = BooleanProperty.create("away");
     /** The four directions along the surface, in the order of {@link #along}. Named by number, because their meaning depends on the surface. */
     private static final List<EnumProperty<Run>> RUNS = List.of(run("first"), run("second"), run("third"), run("fourth"));
     private static final Direction[][] ALONG = Arrays.stream(Direction.values())
@@ -51,6 +51,12 @@ public class ReliefCableBlock extends CableBlock {
 
     private static Direction[] along(final BlockState state) {
         return ALONG[state.getValue(MOUNT).ordinal()];
+    }
+
+    /** What the cable does on that side. */
+    public static Run run(final BlockState state, final Direction side) {
+        final int index = Arrays.asList(along(state)).indexOf(side);
+        return index < 0 ? Run.NONE : state.getValue(RUNS.get(index));
     }
 
     @Override
@@ -82,7 +88,7 @@ public class ReliefCableBlock extends CableBlock {
     protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
         int index = state.getValue(AWAY) ? 1 : 0;
         for (final EnumProperty<Run> run : RUNS) {
-            index = index * 4 + (state.getValue(run) == Run.DOCK ? Run.STEP : state.getValue(run)).ordinal();
+            index = index * 4 + state.getValue(run).ordinal();
         }
         final VoxelShape[] shapes = SHAPES[state.getValue(MOUNT).ordinal()];
         if (shapes[index] == null) {
@@ -104,7 +110,7 @@ public class ReliefCableBlock extends CableBlock {
             if (run != Run.NONE) {
                 shape = Shapes.or(shape, reach(mount, 8, away, -4, side, 8));
             }
-            if (run == Run.STEP || run == Run.DOCK) {
+            if (run == Run.STEP) {
                 shape = Shapes.or(shape, reach(mount, 8, away, 3, side, 8, side.getOpposite(), -4));
             }
             if (run == Run.CLIMB) {
@@ -219,8 +225,7 @@ public class ReliefCableBlock extends CableBlock {
             final Direction other = neighbour.getValue(MOUNT);
             return other == mount || other == side ? Run.FLAT : Run.STEP;
         }
-        return neighbour.getBlock() instanceof CableBlock ? Run.STEP
-                : CableNetwork.connects(level, pos, neighbour, side.getOpposite()) ? Run.DOCK : Run.NONE;
+        return neighbour.getBlock() instanceof CableBlock || CableNetwork.connects(level, pos, neighbour, side.getOpposite()) ? Run.STEP : Run.NONE;
     }
 
     /** What is opposite of the surface has a say in how the others look, so all are looked at again. */
@@ -241,15 +246,13 @@ public class ReliefCableBlock extends CableBlock {
     }
 
     /** What the cable does in one direction along the surface. */
-    enum Run implements StringRepresentable {
+    public enum Run implements StringRepresentable {
         NONE("none"),
         FLAT("flat"),
-        /** Along the surface, and then up to the middle of the block, where loose cables are. */
+        /** Along the surface, and then up to the middle of the block, where loose cables are, and to a station or a chest. */
         STEP("step"),
         /** To the wall there, and then along it, away from the own surface. */
-        CLIMB("climb"),
-        /** As a step, but with a plate at the end, for a station or a chest. */
-        DOCK("dock");
+        CLIMB("climb");
 
         private final String name;
 

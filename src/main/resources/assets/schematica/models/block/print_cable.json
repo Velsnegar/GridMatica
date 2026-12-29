@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "schematica:cable",
+  "textures": {
+    "particle": "schematica:block/print_cable_core"
+  }
+}
