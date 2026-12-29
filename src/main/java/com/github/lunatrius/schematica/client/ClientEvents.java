@@ -52,7 +52,6 @@ final class ClientEvents {
         NeoForge.EVENT_BUS.addListener(CreativePaste::onServerStopping);
         Supplies.register();
         StationClient.register();
-        FrameRenderer.register();
     }
 
     private static void onClientTick(final ClientTickEvent.Post event) {

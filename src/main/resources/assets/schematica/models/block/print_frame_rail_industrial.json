@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:obj",
+  "model": "schematica:models/block/print_frame_rail.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "particle": "schematica:block/print_frame_metal_industrial",
+    "edge": "schematica:block/print_frame_edge_industrial",
+    "line": "schematica:block/print_frame_line_industrial",
+    "metal": "schematica:block/print_frame_metal_industrial"
+  }
+}

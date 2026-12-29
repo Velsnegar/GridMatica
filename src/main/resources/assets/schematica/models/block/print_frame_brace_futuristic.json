@@ -1,0 +1,11 @@
+{
+  "loader": "neoforge:obj",
+  "model": "schematica:models/block/print_frame_brace.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "particle": "schematica:block/print_frame_metal_futuristic",
+    "edge": "schematica:block/print_frame_edge_futuristic",
+    "metal": "schematica:block/print_frame_metal_futuristic"
+  }
+}

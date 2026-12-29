@@ -3,6 +3,7 @@ package com.github.lunatrius.schematica.client;
 import com.github.lunatrius.schematica.Schematica;
 import com.github.lunatrius.schematica.client.gui.GuideScreen;
 import com.github.lunatrius.schematica.client.gui.StationScreen;
+import com.github.lunatrius.schematica.client.render.FrameRenderer;
 import com.github.lunatrius.schematica.client.render.PlugRenderer;
 import com.github.lunatrius.schematica.client.render.SchematicRenderer;
 import com.github.lunatrius.schematica.client.render.WrenchRenderer;
@@ -42,6 +43,7 @@ public class SchematicaClient {
         modEventBus.addListener((final RegisterMenuScreensEvent event) -> event.register(StationContent.STATION_MENU.get(), StationScreen::new));
         modEventBus.addListener((final EntityRenderersEvent.RegisterRenderers event) -> event.registerBlockEntityRenderer(StationContent.PLUG_ENTITY.get(), PlugRenderer::new));
         WrenchRenderer.register(modEventBus);
+        FrameRenderer.register(modEventBus);
         if (ModList.get().isLoaded("create")) {
             HitchRenderer.register(modEventBus);
         }

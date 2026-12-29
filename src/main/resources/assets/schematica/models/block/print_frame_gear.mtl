@@ -1,0 +1,12 @@
+newmtl bolt
+Kd 1 1 1
+map_Kd #bolt
+
+newmtl gear
+Kd 1 1 1
+map_Kd #gear
+
+newmtl metal
+Kd 1 1 1
+map_Kd #metal
+

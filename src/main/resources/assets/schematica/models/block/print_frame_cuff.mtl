@@ -1,0 +1,8 @@
+newmtl bolt
+Kd 1 1 1
+map_Kd #bolt
+
+newmtl edge
+Kd 1 1 1
+map_Kd #edge
+

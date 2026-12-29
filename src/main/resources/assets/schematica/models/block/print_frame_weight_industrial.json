@@ -1,0 +1,13 @@
+{
+  "loader": "neoforge:obj",
+  "model": "schematica:models/block/print_frame_weight.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "textures": {
+    "particle": "schematica:block/print_frame_metal_industrial",
+    "bolt": "schematica:block/print_frame_bolt_industrial",
+    "edge": "schematica:block/print_frame_edge_industrial",
+    "metal": "schematica:block/print_frame_metal_industrial",
+    "web": "schematica:block/print_frame_web_industrial"
+  }
+}
