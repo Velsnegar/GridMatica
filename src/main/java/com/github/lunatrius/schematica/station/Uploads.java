@@ -6,6 +6,7 @@ import net.minecraft.ChatFormatting;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -13,9 +14,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
@@ -25,7 +25,7 @@ final class Uploads {
     private static final int MAX_BYTES = 32 << 20;
     private static final Map<ServerPlayer, Upload> RUNNING = new WeakHashMap<>();
     /** Players whose last schematic is still being prepared. */
-    private static final Set<UUID> PREPARING = new HashSet<>();
+    private static final Map<UUID, PrintJob> PREPARING = new HashMap<>();
 
     private record Upload(ServerLevel level, BlockPos station, StationNetwork.UploadStart start, boolean operator, ByteArrayOutputStream bytes) {}
 
@@ -41,7 +41,7 @@ final class Uploads {
             refuse(player, Component.translatable("schematica.message.printerDisabled"));
         } else if (!player.mayBuild()) {
             refuse(player, Component.translatable("schematica.station.notallowed"));
-        } else if (PREPARING.contains(player.getUUID())) {
+        } else if (PREPARING.containsKey(player.getUUID())) {
             refuse(player, Component.translatable("schematica.station.wait"));
         } else if (menu.getStation().hasJob()) {
             refuse(player, Component.translatable("schematica.station.busy"));
@@ -68,7 +68,8 @@ final class Uploads {
         final byte[] all = upload.bytes.toByteArray();
         final UUID id = UUID.randomUUID();
         final int maxVolume = ServerConfig.MAX_VOLUME.get();
-        PREPARING.add(player.getUUID());
+        final PrintJob job = new PrintJob(id, upload.start.name(), upload.start.origin(), player.getUUID(), player.getGameProfile().getName(), upload.operator);
+        PREPARING.put(player.getUUID(), job);
         CompletableFuture.supplyAsync(() -> {
             try {
                 final PrintData data = PrintData.decode(all, maxVolume);
@@ -79,8 +80,10 @@ final class Uploads {
                 throw new UncheckedIOException(e);
             }
         }, PrintJob.PREPARER).whenCompleteAsync((loaded, error) -> {
+            if (player.server.isStopped()) {
+                return; // on the wrong thread, and cleared already
+            }
             PREPARING.remove(player.getUUID());
-            final PrintJob job = new PrintJob(id, upload.start.name(), upload.start.origin(), player.getUUID(), player.getGameProfile().getName(), upload.operator);
             if (error != null) {
                 Schematica.LOGGER.warn("Refused a schematic from {}", player.getGameProfile().getName(), error);
                 refuse(player, Component.translatable("schematica.station.toobig"));
@@ -92,6 +95,14 @@ final class Uploads {
                 refuse(player, problem);
             }
         }, player.server);
+    }
+
+    /** The next world does not wait for what the last one did not finish. */
+    static void clear(final MinecraftServer server) {
+        RUNNING.clear();
+        // After the file was written.
+        PREPARING.values().forEach(job -> PrintJob.PREPARER.execute(() -> job.deleteFile(server)));
+        PREPARING.clear();
     }
 
     private static Component begin(final Upload upload, final PrintJob job, final PrintJob.Loaded loaded) {

@@ -137,7 +137,10 @@ public final class StationContent {
         modBus.addListener(EventPriority.LOWEST, CableNetwork::onCapabilities);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, WrenchUse::onUse);
         NeoForge.EVENT_BUS.addListener(StationBlockEntity::onEntityJoin);
-        NeoForge.EVENT_BUS.addListener((final ServerStoppedEvent event) -> WandSwap.clear());
+        NeoForge.EVENT_BUS.addListener((final ServerStoppedEvent event) -> {
+            WandSwap.clear();
+            Uploads.clear(event.getServer());
+        });
         // The first one takes much longer than all others, which is better now than while somebody plays.
         NeoForge.EVENT_BUS.addListener((final ServerStartedEvent event) -> FakePlayerFactory.getMinecraft(event.getServer().overworld()));
     }
